@@ -1,100 +1,230 @@
 (() => {
   const STATUS_LIST = [
-    ['not_started', 'Not Started'],
-    ['in_progress', 'In Progress'],
-    ['done', 'Done'],
-    ['revision', 'Revision']
+    ['not_started', 'শুরু হয়নি'],
+    ['in_progress', 'চলমান'],
+    ['done', 'সম্পন্ন'],
+    ['revision', 'রিভিশন']
   ];
   const PRIO_LIST = [
-    ['weak', 'Weak / High Priority'],
-    ['normal', 'Normal'],
-    ['confident', 'Confident']
+    ['weak', 'দুর্বল / অগ্রাধিকার'],
+    ['normal', 'সাধারণ'],
+    ['confident', 'আত্মবিশ্বাসী']
   ];
-  const PALETTE = ['#3B82F6', '#38BDF8', '#A78BFA', '#34D399', '#FBBF24', '#F472B6', '#FB923C', '#2DD4BF', '#818CF8', '#F87171'];
+  const PALETTE = ['#3B82F6', '#22D3EE', '#818CF8', '#34D399', '#FBBF24', '#F472B6', '#FB923C', '#2DD4BF', '#60A5FA', '#A78BFA', '#F87171', '#38BDF8', '#4ADE80'];
+
+  // Complete Official Bangladesh NCTB HSC Science Syllabus (Bengali)
+  const HSC_SCIENCE_BN = [
+    ['পদার্থবিজ্ঞান ১ম পত্র', [
+      'অধ্যায় ১: ভৌত জগৎ ও পরিমাপ',
+      'অধ্যায় ২: ভেক্টর',
+      'অধ্যায় ৩: গতিবিদ্যা',
+      'অধ্যায় ৪: নিউটনিয়ান বলবিদ্যা',
+      'অধ্যায় ৫: কাজ, শক্তি ও ক্ষমতা',
+      'অধ্যায় ৬: মহাকর্ষ ও অভিকর্ষ',
+      'অধ্যায় ৭: পদার্থের গাঠনিক ধর্ম',
+      'অধ্যায় ৮: পর্যাবৃত্ত গতি',
+      'অধ্যায় ৯: তরঙ্গ',
+      'অধ্যায় ১০: আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব'
+    ]],
+    ['পদার্থবিজ্ঞান ২য় পত্র', [
+      'অধ্যায় ১: তাপগতিবিদ্যা',
+      'অধ্যায় ২: স্থির তড়িৎ',
+      'অধ্যায় ৩: চল তড়িৎ',
+      'অধ্যায় ৪: তড়িৎ প্রবাহের চৌম্বক ক্রিয়া ও চুম্বকত্ব',
+      'অধ্যায় ৫: তড়িৎচৌম্বকীয় আবেশ ও পরিবর্তী প্রবাহ',
+      'অধ্যায় ৬: জ্যামিতিক আলোকবিজ্ঞান',
+      'অধ্যায় ৭: ভৌত আলোকবিজ্ঞান',
+      'অধ্যায় ৮: আধুনিক পদার্থবিজ্ঞানের সূচনা',
+      'অধ্যায় ৯: পরমাণুর মডেল ও নিউক্লিয়ার পদার্থবিজ্ঞান',
+      'অধ্যায় ১০: সেমিকন্ডাক্টর ও ইলেকট্রনিক্স',
+      'অধ্যায় ১১: জ্যোতির্বিজ্ঞান'
+    ]],
+    ['রসায়ন ১ম পত্র', [
+      'অধ্যায় ১: ল্যাবরেটরির নিরাপদ ব্যবহার',
+      'অধ্যায় ২: গুণগত রসায়ন',
+      'অধ্যায় ৩: মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন',
+      'অধ্যায় ৪: রাসায়নিক পরিবর্তন',
+      'অধ্যায় ৫: কর্মমুখী রসায়ন'
+    ]],
+    ['রসায়ন ২য় পত্র', [
+      'অধ্যায় ১: পরিবেশ রসায়ন',
+      'অধ্যায় ২: জৈব রসায়ন',
+      'অধ্যায় ৩: পরিমাণগত রসায়ন',
+      'অধ্যায় ৪: তড়িৎ রসায়ন',
+      'অধ্যায় ৫: অর্থনৈতিক রসায়ন'
+    ]],
+    ['উচ্চতর গণিত ১ম পত্র', [
+      'অধ্যায় ১: ম্যাট্রিক্স ও নির্ণায়ক',
+      'অধ্যায় ২: ভেক্টর',
+      'অধ্যায় ৩: সরলরেখা',
+      'অধ্যায় ৪: বৃত্ত',
+      'অধ্যায় ৫: বিন্যাস ও সমাবেশ',
+      'অধ্যায় ৬: ত্রিকোণমিতিক অনুপাত',
+      'অধ্যায় ৭: সংযুক্ত কোণের ত্রিকোণমিতিক অনুপাত',
+      'অধ্যায় ৮: ফাংশন ও ফাংশনের লেখচিত্র',
+      'অধ্যায় ৯: অন্তরীকরণ',
+      'অধ্যায় ১০: যোগজীকরণ'
+    ]],
+    ['উচ্চতর গণিত ২য় পত্র', [
+      'অধ্যায় ১: বাস্তব সংখ্যা ও অসমতা',
+      'অধ্যায় ২: যোগাশ্রয়ী প্রোগ্রাম',
+      'অধ্যায় ৩: জটিল সংখ্যা',
+      'অধ্যায় ৪: বহুপদী ও বহুপদী সমীকরণ',
+      'অধ্যায় ৫: দ্বিপদী বিস্তৃতি',
+      'অধ্যায় ৬: কনিক',
+      'অধ্যায় ৭: বিপরীত ত্রিকোণমিতিক ফাংশন ও ত্রিকোণমিতিক সমীকরণ',
+      'অধ্যায় ৮: স্থিতিবিদ্যা',
+      'অধ্যায় ৯: সমতলে বস্তুকণার গতি',
+      'অধ্যায় ১০: বিস্তার পরিমাপ ও সম্ভাবনা'
+    ]],
+    ['জীববিজ্ঞান ১ম পত্র', [
+      'অধ্যায় ১: কোষ ও এর গঠন',
+      'অধ্যায় ২: কোষ বিভাজন',
+      'অধ্যায় ৩: কোষ রসায়ন',
+      'অধ্যায় ৪: অণুজীব',
+      'অধ্যায় ৫: শৈবাল ও ছত্রাক',
+      'অধ্যায় ৬: ব্রায়োফাইটা ও টেরিডোফাইটা',
+      'অধ্যায় ৭: নগ্নবীজী ও আবৃতবীজী উদ্ভিদ',
+      'অধ্যায় ৮: টিস্যু ও টিস্যুতন্ত্র',
+      'অধ্যায় ৯: উদ্ভিদ শারীরতত্ত্ব',
+      'অধ্যায় ১০: উদ্ভিদ প্রজনন',
+      'অধ্যায় ১১: জীবপ্রযুক্তি',
+      'অধ্যায় ১২: জীবের পরিবেশ, বিস্তার ও সংরক্ষণ'
+    ]],
+    ['জীববিজ্ঞান ২য় পত্র', [
+      'অধ্যায় ১: প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস',
+      'অধ্যায় ২: প্রাণীর পরিচিতি (হাইড্রা, ঘাসফড়িং, রুইমাছ)',
+      'অধ্যায় ৩: মানব শারীরতত্ত্ব: পরিপাক ও শোষণ',
+      'অধ্যায় ৪: মানব শারীরতত্ত্ব: রক্ত ও সঞ্চালন',
+      'অধ্যায় ৫: মানব শারীরতত্ত্ব: শ্বসন ও শ্বাসক্রিয়া',
+      'অধ্যায় ৬: মানব শারীরতত্ত্ব: বর্জ্য ও নিষ্কাশন',
+      'অধ্যায় ৭: মানব শারীরতত্ত্ব: চলন ও অঙ্গচালনা',
+      'অধ্যায় ৮: মানব শারীরতত্ত্ব: সমন্বয় ও নিয়ন্ত্রণ',
+      'অধ্যায় ৯: মানব জীবনের ধারাবাহিকতা',
+      'অধ্যায় ১০: মানবদেহের প্রতিরক্ষা',
+      'অধ্যায় ১১: জিনতত্ত্ব ও বিবর্তন',
+      'অধ্যায় ১২: প্রাণীর আচরণ'
+    ]],
+    ['তথ্য ও যোগাযোগ প্রযুক্তি', [
+      'অধ্যায় ১: বিশ্ব ও বাংলাদেশ প্রেক্ষিত',
+      'অধ্যায় ২: কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং',
+      'অধ্যায় ৩: সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস',
+      'অধ্যায় ৪: ওয়েব ডিজাইন পরিচিতি এবং HTML',
+      'অধ্যায় ৫: প্রোগ্রামিং ভাষা',
+      'অধ্যায় ৬: ডেটাবেজ ম্যানেজমেন্ট সিস্টেম'
+    ]],
+    ['বাংলা ১ম পত্র', [
+      'গদ্য',
+      'পদ্য',
+      'উপন্যাস (লালসালু)',
+      'নাটক (সিরাজউদ্দৌলা)'
+    ]],
+    ['বাংলা ২য় পত্র', [
+      'বাংলা উচ্চারণের নিয়ম',
+      'বাংলা বানানের নিয়ম',
+      'বাংলা ভাষার ব্যাকরণিক শব্দশ্রেণি',
+      'সমাস ও উপসর্গ',
+      'বাক্যতত্ত্ব',
+      'বাংলা ভাষার অপপ্রয়োগ ও শুদ্ধ প্রয়োগ',
+      'পারিভাষিক শব্দ ও অনুবাদ',
+      'দিনলিপি ও প্রতিবেদন',
+      'বৈদ্যুতিন চিঠি ও আবেদনপত্র',
+      'সারাংশ ও ভাব-সম্প্রসারণ',
+      'সংলাপ ও খুদে গল্প',
+      'প্রবন্ধ রচনা'
+    ]],
+    ['ইংরেজি ১ম পত্র', [
+      'Seen Passages (Units 1–12)',
+      'Unseen & Information Transfer',
+      'Flow Chart & Summary',
+      'Cloze Test (With & Without Clues)',
+      'Rearranging',
+      'Writing Part (Paragraph, Story, Graph/Chart, Informal Letter)'
+    ]],
+    ['ইংরেজি ২য় পত্র', [
+      'Preposition',
+      'Special Uses of Words/Phrases',
+      'Completing Sentences',
+      'Right Form of Verbs',
+      'Narrative Style',
+      'Modifiers',
+      'Sentence Connectors',
+      'Synonym & Antonym',
+      'Punctuation',
+      'Formal Letter / Email',
+      'Paragraph Writing'
+    ]]
+  ];
 
   // Starter templates tailored to Study Track + Group
   const STARTERS = {
-    'HSC:Science': [
-      ['Physics 1st Paper', ['Vector', 'Dynamics', 'Newtonian Mechanics', 'Work, Energy & Power', 'Gravitation & Gravity', 'Structural Properties of Matter', 'Periodic Motion', 'Waves']],
-      ['Physics 2nd Paper', ['Thermodynamics', 'Static Electricity', 'Current Electricity', 'Magnetic Effect of Current', 'Physical Optics', 'Modern Physics', 'Semiconductor & Electronics']],
-      ['Chemistry 1st Paper', ['Qualitative Chemistry', 'Periodic Properties', 'Chemical Changes', 'Vocational Chemistry']],
-      ['Chemistry 2nd Paper', ['Environmental Chemistry', 'Organic Chemistry', 'Quantitative Chemistry', 'Electrochemistry']],
-      ['Higher Math 1st Paper', ['Matrices & Determinants', 'Straight Lines', 'Circles', 'Trigonometry', 'Differentiation', 'Integration']],
-      ['Higher Math 2nd Paper', ['Complex Numbers', 'Polynomials', 'Conics', 'Inverse Trig', 'Statics', 'Motion in a Plane']],
-      ['Biology', ['Cell & Its Structure', 'Cell Division', 'Plant Physiology', 'Blood & Circulation', 'Respiration', 'Genetics & Evolution']],
-      ['ICT', ['World & BD Perspective', 'Communication Systems', 'Number Systems & Digital Devices', 'Web Design & HTML', 'C Programming', 'Database Management']],
-      ['English', ['Grammar & Modifiers', 'Passage & Comprehension', 'Paragraph & Essay', 'Formal Letters & Summary']],
-      ['Bangla', ['Goddho (Prose)', 'Poddho (Poetry)', 'Sahopath', 'Bangla Grammar & Composition']]
-    ],
+    'HSC:Science': HSC_SCIENCE_BN,
     'HSC:Business Studies': [
-      ['Accounting', ['Accounting Basics', 'Financial Statements', 'Bank Reconciliation', 'Worksheet', 'Cost Accounting']],
-      ['Finance & Banking', ['Time Value of Money', 'Capital Budgeting', 'Risk & Return', 'Central & Commercial Banking']],
-      ['Business Org & Mgmt', ['Forms of Business', 'Planning & Organizing', 'Leadership', 'Controlling']],
-      ['Economics', ['Demand & Supply', 'Market Structure', 'National Income', 'Monetary Policy']],
-      ['ICT', ['Communication Systems', 'Number Systems', 'HTML', 'C Programming', 'Database']],
-      ['English', ['Grammar', 'Comprehension', 'Formal Writing']],
-      ['Bangla', ['Prose', 'Poetry', 'Grammar & Composition']]
+      ['হিসাববিজ্ঞান ১ম পত্র', ['হিসাববিজ্ঞান পরিচিতি', 'হিসাবের বইসমূহ', 'ব্যাংক সমন্বয় বিবরণী', 'রেওয়ামিল', 'আর্থিক বিবরণী']],
+      ['হিসাববিজ্ঞান ২য় পত্র', ['অব্যবসায়ী প্রতিষ্ঠানের হিসাব', 'অংশীদারি ব্যবসায়', 'যৌথ মূলধনী কোম্পানি', 'আর্থিক বিবরণী বিশ্লেষণ']],
+      ['ফিন্যান্স, ব্যাংকিং ও বিমা', ['অর্থায়নের সূচনা', 'অর্থের সময়মূল্য', 'মূলধন বাজেটিং', 'ঝুঁকি ও মুনাফার হার', 'ব্যাংকিং ব্যবস্থা']],
+      ['ব্যবসায় সংগঠন ও ব্যবস্থাপনা', ['ব্যবসায়ের মৌলিক ধারণা', 'ব্যবস্থাপনা ও পরিকল্পনা', 'সংগঠন ও কর্মীসংস্থান', 'নেতৃত্ব ও প্রেষণা']],
+      ['অর্থনীতি', ['মৌলিক অর্থনৈতিক সমস্যা', 'চাহিদা ও যোগান', 'বাজার', 'জাতীয় আয়', 'মুদ্রানীতি']],
+      HSC_SCIENCE_BN[8], HSC_SCIENCE_BN[9], HSC_SCIENCE_BN[10], HSC_SCIENCE_BN[11], HSC_SCIENCE_BN[12]
     ],
     'HSC:Humanities': [
-      ['History', ['Ancient Bengal', 'Mughal Period', 'Language Movement', 'Liberation War 1971']],
-      ['Civics & Good Governance', ['State & Citizenship', 'Constitution of BD', 'Public Opinion', 'International Orgs']],
-      ['Economics', ['Microeconomics Basics', 'Demand & Supply', 'National Income', 'Trade']],
-      ['Geography', ['Earth Structure', 'Atmosphere & Climate', 'Population & Settlement', 'Maps & GIS']],
-      ['ICT', ['Communication Systems', 'Number Systems', 'HTML', 'C Programming', 'Database']],
-      ['English', ['Grammar', 'Comprehension', 'Composition']],
-      ['Bangla', ['Prose', 'Poetry', 'Grammar & Composition']]
+      ['ইতিহাস', ['প্রাচীন বাংলা', 'মুঘল শাসনামল', 'ভাষা আন্দোলন', 'মুক্তিযুদ্ধ ১৯৭১']],
+      ['পৌরনীতি ও সুশাসন', ['পৌরনীতি পরিচিতি', 'সুশাসন', 'সংবিধান', 'জনমত ও রাজনৈতিক সংস্কৃতি']],
+      ['অর্থনীতি', ['মৌলিক অর্থনৈতিক সমস্যা', 'চাহিদা ও যোগান', 'জাতীয় আয়', 'আন্তর্জাতিক বাণিজ্য']],
+      ['ভূগোল', ['পৃথিবীর গঠন', 'বায়ুমণ্ডল ও জলবায়ু', 'জনসংখ্যা ও বসতি', 'মানচিত্র ও GIS']],
+      HSC_SCIENCE_BN[8], HSC_SCIENCE_BN[9], HSC_SCIENCE_BN[10], HSC_SCIENCE_BN[11], HSC_SCIENCE_BN[12]
     ],
     'SSC:Science': [
-      ['Physics', ['Physical Quantities', 'Motion', 'Force', 'Work, Power & Energy', 'Pressure & States of Matter', 'Waves & Sound', 'Reflection & Refraction', 'Static & Current Electricity']],
-      ['Chemistry', ['Concept of Chemistry', 'Structure of Matter', 'Periodic Table', 'Chemical Bond', 'Mole Concept', 'Chemical Reactions', 'Acid, Base & Salt', 'Mineral Resources']],
-      ['Higher Math', ['Sets & Functions', 'Algebraic Expressions', 'Geometry', 'Trigonometry', 'Vector', 'Probability']],
-      ['General Math', ['Real Numbers', 'Sets', 'Algebra', 'Indices & Log', 'Geometry', 'Trigonometry', 'Statistics']],
-      ['Biology', ['Life Lessons', 'Cells & Tissues', 'Cell Division', 'Bioenergetics', 'Transport in Organisms', 'Reproduction', 'Heredity']],
-      ['ICT', ['ICT & Our Bangladesh', 'Computer Maintenance', 'Internet & Web', 'Multimedia & Database']],
-      ['English', ['Grammar', 'Reading Comprehension', 'Writing & Essays']],
-      ['Bangla', ['Prose', 'Poetry', 'Grammar & Composition']]
+      ['পদার্থবিজ্ঞান', ['ভৌত রাশি ও পরিমাপ', 'গতি', 'বল', 'কাজ, ক্ষমতা ও শক্তি', 'পদার্থের অবস্থা ও চাপ', 'তরঙ্গ ও শব্দ', 'আলোর প্রতিফলন ও প্রতিসরণ', 'স্থির ও চল বিদ্যুৎ']],
+      ['রসায়ন', ['রসায়নের ধারণা', 'পদার্থের অবস্থা ও গঠন', 'পর্যায় সারণি', 'রাসায়নিক বন্ধন', 'মোলের ধারণা', 'রাসায়নিক বিক্রিয়া', 'এসিড-ক্ষারক সমতা', 'খনিজ সম্পদ']],
+      ['উচ্চতর গণিত', ['সেট ও ফাংশন', 'বীজগাণিতিক রাশি', 'জ্যামিতি', 'ত্রিকোণমিতি', 'সমতলীয় ভেক্টর', 'সম্ভাবনা']],
+      ['সাধারণ গণিত', ['বাস্তব সংখ্যা', 'সেট ও ফাংশন', 'বীজগাণিতিক রাশি', 'সূচক ও লগারিদম', 'জ্যামিতি', 'ত্রিকোণমিতি', 'পরিসংখ্যান']],
+      ['জীববিজ্ঞান', ['জীবন পাঠ', 'জীবকোষ ও টিস্যু', 'কোষ বিভাজন', 'জীবনীশক্তি', 'জীবে পরিবহন', 'জীবের প্রজনন', 'জীবের বংশগতি ও বিবর্তন']],
+      ['তথ্য ও যোগাযোগ প্রযুক্তি', ['তথ্য ও যোগাযোগ প্রযুক্তি', 'কম্পিউটার নিরাপত্তা', 'ইন্টারনেট ও ওয়েব', 'মাল্টিমিডিয়া ও ডেটাবেজ']],
+      ['ইংরেজি', ['Grammar', 'Reading Comprehension', 'Writing & Essays']],
+      ['বাংলা', ['গদ্য', 'পদ্য', 'ব্যাকরণ ও নির্মিতি']]
     ],
     'SSC:Business Studies': [
-      ['Accounting', ['Introduction', 'Transactions', 'Journal & Ledger', 'Trial Balance', 'Financial Statements']],
-      ['Finance & Banking', ['Finance Basics', 'Time Value of Money', 'Risk & Uncertainty', 'Banking']],
-      ['Business Entrepreneurship', ['Entrepreneurship Basics', 'Business Plan', 'Marketing', 'Ethics']],
-      ['General Math', ['Real Numbers', 'Sets', 'Algebra', 'Trigonometry', 'Statistics']],
-      ['ICT', ['ICT Basics', 'Security', 'Internet', 'Spreadsheet & Database']],
-      ['English', ['Grammar', 'Comprehension', 'Writing']],
-      ['Bangla', ['Prose', 'Poetry', 'Grammar & Composition']]
+      ['হিসাববিজ্ঞান', ['পরিচিতি', 'লেনদেন', 'জাবেদা ও খতিয়ান', 'রেওয়ামিল', 'আর্থিক বিবরণী']],
+      ['ফিন্যান্স ও ব্যাংকিং', ['অর্থায়নের ধারণা', 'অর্থের সময়মূল্য', 'ঝুঁকি ও অনিশ্চয়তা', 'ব্যাংকিং']],
+      ['ব্যবসায় উদ্যোগ', ['উদ্যোগ পরিচিতি', 'ব্যবসায় পরিকল্পনা', 'বিপণন', 'ব্যবসায়িক নৈতিকতা']],
+      ['সাধারণ গণিত', ['বাস্তব সংখ্যা', 'সেট', 'বীজগণিত', 'ত্রিকোণমিতি', 'পরিসংখ্যান']],
+      ['তথ্য ও যোগাযোগ প্রযুক্তি', ['ICT পরিচিতি', 'নিরাপত্তা', 'ইন্টারনেট', 'স্প্রেডশিট ও ডেটাবেজ']],
+      ['ইংরেজি', ['Grammar', 'Comprehension', 'Writing']],
+      ['বাংলা', ['গদ্য', 'পদ্য', 'ব্যাকরণ ও নির্মিতি']]
     ],
     'SSC:Humanities': [
-      ['History', ['History & Civilization', 'Ancient Bengal', 'British Rule', '1971 Liberation War']],
-      ['Civics', ['State & Citizen', 'Law & Liberty', 'Constitution', 'Local Government']],
-      ['Geography', ['Solar System', 'Rocks & Landforms', 'Atmosphere', 'Bangladesh Geography']],
-      ['General Math', ['Sets', 'Algebra', 'Geometry', 'Statistics']],
-      ['General Science', ['Nutrition', 'Blood & Heart', 'Light', 'Electricity']],
-      ['ICT', ['ICT Basics', 'Security', 'Internet', 'Spreadsheet']],
-      ['English', ['Grammar', 'Comprehension', 'Writing']],
-      ['Bangla', ['Prose', 'Poetry', 'Grammar & Composition']]
+      ['ইতিহাস ও বিশ্বসভ্যতা', ['ইতিহাস পরিচিতি', 'প্রাচীন বাংলা', 'ব্রিটিশ শাসন', '১৯৭১ মুক্তিযুদ্ধ']],
+      ['পৌরনীতি ও নাগরিকতা', ['পৌরনীতি ও নাগরিক', 'আইন ও স্বাধীনতা', 'সংবিধান', 'স্থানীয় সরকার']],
+      ['ভূগোল ও পরিবেশ', ['সৌরজগৎ', 'ভূমিরূপ', 'বায়ুমণ্ডল', 'বাংলাদেশের ভূগোল']],
+      ['সাধারণ গণিত', ['সেট', 'বীজগণিত', 'জ্যামিতি', 'পরিসংখ্যান']],
+      ['সাধারণ বিজ্ঞান', ['খাদ্য ও পুষ্টি', 'রক্ত ও হৃদযন্ত্র', 'আলো', 'বিদ্যুৎ']],
+      ['তথ্য ও যোগাযোগ প্রযুক্তি', ['ICT পরিচিতি', 'নিরাপত্তা', 'ইন্টারনেট', 'স্প্রেডশিট']],
+      ['ইংরেজি', ['Grammar', 'Comprehension', 'Writing']],
+      ['বাংলা', ['গদ্য', 'পদ্য', 'ব্যাকরণ ও নির্মিতি']]
     ],
     'Admission': [
-      ['Physics', ['Mechanics', 'Electrostatics & Current', 'Optics', 'Modern Physics']],
-      ['Chemistry', ['Organic Reactions', 'Quantitative Chemistry', 'Thermochemistry', 'Periodic Trends']],
-      ['Math', ['Calculus', 'Conics', 'Matrices', 'Trigonometry', 'Probability']],
-      ['Biology', ['Botany Core', 'Zoology Core', 'Genetics']],
-      ['English', ['Vocabulary & Analogy', 'Grammar Traps', 'Comprehension']],
-      ['GK', ['Bangladesh Affairs', 'International Affairs', 'Current Events']]
+      ['পদার্থবিজ্ঞান', ['বলবিদ্যা', 'স্থির ও চল তড়িৎ', 'আলোকবিজ্ঞান', 'আধুনিক পদার্থবিজ্ঞান']],
+      ['রসায়ন', ['জৈব রসায়ন', 'পরিমাণগত রসায়ন', 'তাপরসায়ন', 'পর্যায়বৃত্ত ধর্ম']],
+      ['গণিত', ['ক্যালকুলাস', 'কনিক', 'ম্যাট্রিক্স', 'ত্রিকোণমিতি', 'সম্ভাবনা']],
+      ['জীববিজ্ঞান', ['উদ্ভিদবিজ্ঞান', 'প্রাণিবিজ্ঞান', 'জিনতত্ত্ব']],
+      ['ইংরেজি', ['Vocabulary & Analogy', 'Grammar Traps', 'Comprehension']],
+      ['সাধারণ জ্ঞান', ['বাংলাদেশ বিষয়াবলি', 'আন্তর্জাতিক বিষয়াবলি', 'সাম্প্রতিক']]
     ],
     'University': [
-      ['Core Course 1', ['Module 1: Foundations', 'Module 2: Core Theory', 'Module 3: Applications', 'Final Review']],
-      ['Core Course 2', ['Lecture Set 1', 'Lecture Set 2', 'Problem Set Practice', 'Past Papers']],
-      ['Lab & Projects', ['Setup & Proposal', 'Core Implementation', 'Testing & Report']]
+      ['Core Course 1', ['মডিউল ১: ভিত্তি', 'মডিউল ২: মূল তত্ত্ব', 'মডিউল ৩: প্রয়োগ', 'চূড়ান্ত রিভিশন']],
+      ['Core Course 2', ['লেকচার সেট ১', 'লেকচার সেট ২', 'সমস্যা সমাধান', 'পূর্ববর্তী প্রশ্ন']],
+      ['Lab & Projects', ['প্রস্তাবনা', 'মূল বাস্তবায়ন', 'টেস্টিং ও রিপোর্ট']]
     ],
     'Job Prep': [
-      ['Quantitative Aptitude', ['Number System', 'Percentage & Profit', 'Algebra & Ratios', 'Data Interpretation']],
-      ['English', ['Vocabulary', 'Reading Comprehension', 'Grammar & Corrections']],
-      ['General Knowledge', ['National Affairs', 'International Affairs', 'Science & Tech']],
-      ['Analytical & IT', ['Logical Reasoning', 'Computer Basics', 'Networking & SQL']]
+      ['গাণিতিক যুক্তি', ['সংখ্যা পদ্ধতি', 'শতকরা ও লাভ-ক্ষতি', 'বীজগণিত ও অনুপাত', 'উপাত্ত বিশ্লেষণ']],
+      ['ইংরেজি', ['Vocabulary', 'Reading Comprehension', 'Grammar & Corrections']],
+      ['সাধারণ জ্ঞান', ['বাংলাদেশ বিষয়াবলি', 'আন্তর্জাতিক বিষয়াবলি', 'বিজ্ঞান ও প্রযুক্তি']],
+      ['মানসিক দক্ষতা ও আইটি', ['যৌক্তিক বিশ্লেষণ', 'কম্পিউটার মৌলিক', 'নেটওয়ার্কিং ও SQL']]
     ],
     'Self-Study': [
-      ['Core Concepts', ['Fundamentals', 'Intermediate Patterns', 'Advanced Topics']],
-      ['Practice Projects', ['Mini Project 1', 'Mini Project 2', 'Capstone Build']]
+      ['মূল ধারণা', ['মৌলিক বিষয়', 'মধ্যম পর্যায়', 'উন্নত বিষয়']],
+      ['প্র্যাকটিস প্রজেক্ট', ['মিনি প্রজেক্ট ১', 'মিনি প্রজেক্ট ২', 'ক্যাপস্টোন প্রজেক্ট']]
     ]
   };
 
@@ -104,7 +234,6 @@
   const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
   const toast = (m, err) => window.ARISE_TOAST ? window.ARISE_TOAST(m, err) : console.log(m);
 
-  // State helpers stored directly inside store.setup (auto-synced to Supabase + localStorage)
   const getSyl = () => {
     const s = store.setup?.syllabus || {};
     return {
@@ -114,15 +243,17 @@
   };
   const getExams = () => Array.isArray(store.setup?.exams) ? store.setup.exams : [];
   const getPlan = () => store.setup?.plan || null;
+  const updateSetup = fn => { if (typeof editSetup === 'function') editSetup(fn); };
 
-  const updateSetup = fn => {
-    if (typeof editSetup === 'function') editSetup(fn);
+  // Public helper for Focus Timer Bengali Subject/Chapter dropdowns
+  window.ARISE_SYLLABUS = {
+    getSubjects: () => getSyl().subjects,
+    getHscBn: () => HSC_SCIENCE_BN
   };
 
   const openSubjects = new Set();
   const bulkOpen = new Set();
 
-  // Compute syllabus stats
   function calcStats() {
     const syl = getSyl();
     let total = 0, done = 0;
@@ -169,7 +300,6 @@
     return { dLeft, total, done, rem, bufferDays, studyDays, needed, cap, health, cls, subjects: inc };
   }
 
-  // Smart "What to Study Next" engine (top 3 recommended chapters)
   function getRecommendations(limit = 3) {
     const syl = getSyl();
     const stats = calcStats();
@@ -189,11 +319,8 @@
       (sub.chapters || []).forEach(ch => {
         if (ch.status === 'done') return;
         let score = 0;
-        // 1. Exam proximity
         if (nearestDays < 9999) score += Math.max(0, 120 - Math.min(nearestDays, 120));
-        // 2. Lowest completion % subject
         score += (100 - sp.pct) * 0.6;
-        // 3. Status & priority
         if (ch.status === 'in_progress') score += 45;
         else if (ch.status === 'revision') score += 25;
         if (ch.prio === 'weak') score += 35;
@@ -218,7 +345,6 @@
     return list.sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
-  // Set chapter status + award +25 XP ONCE (prevents duplicate farming!)
   function setChapterStatus(subId, chId, newStatus, anchorEl) {
     let earned = false;
     updateSetup(c => {
@@ -234,7 +360,7 @@
       }
     });
     if (earned) {
-      toast('Chapter done! +25 XP earned.');
+      toast('অধ্যায় সম্পন্ন! +25 XP পেয়েছ।');
       if (anchorEl) {
         const r = anchorEl.getBoundingClientRect();
         const chip = document.createElement('span');
@@ -249,29 +375,31 @@
     }
   }
 
-  // Jump straight to Focus Timer with subject & chapter pre-selected
   function studyNow(subName, chTitle) {
     const label = `${subName} — ${chTitle}`;
     const tabs = document.getElementById('tabs');
     const timerBtn = tabs ? [...tabs.querySelectorAll('button')].find(b => b.textContent.trim() === 'Focus Timer') : null;
     if (timerBtn) timerBtn.click();
-    const tsub = document.getElementById('tsub');
-    if (tsub) {
-      tsub.value = label;
-      tsub.dispatchEvent(new Event('input', { bubbles: true }));
+    if (typeof window.ARISE_SYNC_TIMER_PICKER === 'function') {
+      window.ARISE_SYNC_TIMER_PICKER(subName, chTitle);
+    } else {
+      const tsub = document.getElementById('tsub');
+      if (tsub) {
+        tsub.value = label;
+        tsub.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
-    toast(`Timer ready: ${subName}`);
+    toast(`টাইমার প্রস্তুত: ${subName}`);
     setTimeout(() => document.getElementById('tgo')?.focus(), 80);
   }
 
-  // Auto Study Plan Generator (15–20% revision buffer + balanced round-robin subjects)
   function generatePlan(examId) {
     const exams = getExams();
     const exam = exams.find(e => e.id === examId) || nextUpcomingExam();
-    if (!exam) return toast('Add an upcoming exam first.', true);
+    if (!exam) return toast('আগে একটি আসন্ন পরীক্ষা যোগ করো।', true);
     const t = todayStr();
     const dLeft = daysBetween(t, exam.date);
-    if (dLeft <= 0) return toast('Pick a future exam date to generate a plan.', true);
+    if (dLeft <= 0) return toast('প্ল্যান বানানোর জন্য ভবিষ্যতের পরীক্ষার তারিখ দাও।', true);
 
     const syl = getSyl();
     const stats = calcStats();
@@ -279,7 +407,6 @@
       ? syl.subjects.filter(s => exam.subjectIds.includes(s.id))
       : syl.subjects;
 
-    // Group unfinished chapters by subject, sorted by lowest completion % first
     const queues = inc.map(sub => {
       const sp = stats.perSubj.get(sub.id) || { pct: 0 };
       const chs = (sub.chapters || [])
@@ -300,16 +427,14 @@
         if (q.chs.length) { flat.push(q.chs.shift()); added = true; }
       }
     }
-    if (!flat.length) return toast('All chapters for this exam are already Done!');
+    if (!flat.length) return toast('এই পরীক্ষার সব অধ্যায় সম্পন্ন!');
 
-    // Reserve final ~18% of remaining days as Revision & Mock Test Buffer
     const bufferDays = dLeft >= 5 ? Math.max(1, Math.round(dLeft * 0.18)) : 0;
     const studyDays = Math.max(1, dLeft - bufferDays);
     const days = [];
     for (let i = 0; i < dLeft; i++) {
       days.push({ date: addDays(t, i), items: [], isBuffer: i >= studyDays });
     }
-    // Distribute evenly across studyDays while keeping round-robin subject balance
     flat.forEach((item, idx) => {
       const dayIdx = Math.min(studyDays - 1, Math.floor((idx * studyDays) / flat.length));
       days[dayIdx].items.push(item);
@@ -324,7 +449,7 @@
         days
       };
     });
-    toast(`Plan generated: ${flat.length} chapters across ${studyDays} days (+${bufferDays}d revision buffer).`);
+    toast(`প্ল্যান তৈরি: ${flat.length}টি অধ্যায়, ${studyDays} দিন (+${bufferDays} দিন রিভিশন বাফার)।`);
   }
 
   function rescheduleMissed() {
@@ -346,15 +471,49 @@
         d.items = keep;
       }
     });
-    if (!missed.length) return toast('No missed chapters to reschedule!');
+    if (!missed.length) return toast('কোনো মিসড অধ্যায় নেই!');
     const targets = plan.days.filter(d => d.date >= t && !d.isBuffer);
-    if (!targets.length) return toast('No active days left before exam — refresh the plan.', true);
+    if (!targets.length) return toast('কোনো সক্রিয় দিন বাকি নেই — প্ল্যান রিফ্রেশ করো।', true);
     missed.forEach((it, idx) => { targets[idx % targets.length].items.push(it); });
     updateSetup(c => { c.plan = plan; });
-    toast(`Rescheduled ${missed.length} missed chapter${missed.length === 1 ? '' : 's'} forward.`);
+    toast(`${missed.length}টি মিসড অধ্যায় সামনে সরানো হয়েছে।`);
   }
 
-  // === Mount Syllabus Tab & Dashboard Widgets ===
+  function loadFullHscBn(replaceAll) {
+    let added = 0;
+    updateSetup(c => {
+      if (!c.syllabus) c.syllabus = { subjects: [], awardedCh: {} };
+      if (replaceAll) {
+        c.syllabus.subjects = HSC_SCIENCE_BN.map(([name, chs], idx) => ({
+          id: uid(),
+          name,
+          color: PALETTE[idx % PALETTE.length],
+          chapters: chs.map(t => ({ id: uid(), title: t, status: 'not_started', prio: 'normal' }))
+        }));
+        added = HSC_SCIENCE_BN.length;
+      } else {
+        const p = window.ARISE_PROFILE?.get() || { track: 'HSC', study_group: 'Science' };
+        const key1 = `${p.track}:${p.study_group || 'Science'}`;
+        const template = STARTERS[key1] || STARTERS[p.track] || HSC_SCIENCE_BN;
+        const existing = new Set((c.syllabus.subjects || []).map(s => s.name.toLowerCase()));
+        template.forEach(([name, chs], idx) => {
+          if (existing.has(name.toLowerCase())) return;
+          c.syllabus.subjects.push({
+            id: uid(),
+            name,
+            color: PALETTE[(c.syllabus.subjects.length + idx) % PALETTE.length],
+            chapters: chs.map(t => ({ id: uid(), title: t, status: 'not_started', prio: 'normal' }))
+          });
+          added++;
+        });
+      }
+    });
+    window.ARISE_REFRESH_TIMER_PICKER?.();
+    toast(replaceAll
+      ? `সম্পূর্ণ NCTB HSC বিজ্ঞান সিলেবাস (${added}টি বিষয়) লোড হয়েছে!`
+      : (added ? `${added}টি নতুন বিষয় লোড হয়েছে।` : 'সব স্টার্টার বিষয় আগেই লোড করা আছে।'));
+  }
+
   const app = document.getElementById('app');
   const tabs = document.getElementById('tabs');
   if (!app || !tabs) return;
@@ -374,33 +533,34 @@
   page.innerHTML = `
     <section>
       <div class="syl-subbar" style="justify-content:space-between">
-        <h2>Syllabus &amp; Progress</h2>
+        <h2>সিলেবাস ও অগ্রগতি (Syllabus)</h2>
         <div class="row" style="margin:0">
           <button type="button" id="syl-starter">Load Starter Subjects</button>
+          <button type="button" class="go" id="syl-reset-hsc">রিসেট / সম্পূর্ণ HSC সিলেবাস লোড করুন</button>
         </div>
       </div>
       <div class="syl-kpis" id="syl-kpis"></div>
       <form id="syl-add-subj" class="row" style="margin-top:8px">
-        <input id="syl-subj-name" placeholder="Add subject (e.g., Physics 1st Paper)" required>
+        <input id="syl-subj-name" placeholder="নতুন বিষয় যোগ করো (যেমন: পদার্থবিজ্ঞান ১ম পত্র)" required>
         <button class="go" type="submit">Add Subject</button>
       </form>
       <div id="syl-subjects" class="subj-list"></div>
     </section>
 
     <section>
-      <h2>What to Study Next</h2>
+      <h2>পরবর্তী পড়ার পরামর্শ (What to Study Next)</h2>
       <div id="syl-next" class="dash-next-list"></div>
     </section>
 
     <section>
-      <h2>Upcoming Exams &amp; Countdown</h2>
+      <h2>আসন্ন পরীক্ষা ও কাউন্টডাউন (Upcoming Exams)</h2>
       <form id="exam-form" class="prof-designer" style="gap:10px">
         <div class="prof-grid">
-          <div class="prof-field"><label for="ex-title">Exam Title</label><input id="ex-title" placeholder="e.g., HSC Board Exam" required></div>
-          <div class="prof-field"><label for="ex-date">Exam Date</label><input id="ex-date" type="date" required></div>
-          <div class="prof-field"><label for="ex-cap">Daily Capacity (ch/day)</label><input id="ex-cap" type="number" min="0.5" max="20" step="0.5" value="2" required></div>
+          <div class="prof-field"><label for="ex-title">পরীক্ষার নাম</label><input id="ex-title" placeholder="যেমন: HSC বোর্ড পরীক্ষা" required></div>
+          <div class="prof-field"><label for="ex-date">পরীক্ষার তারিখ</label><input id="ex-date" type="date" required></div>
+          <div class="prof-field"><label for="ex-cap">দৈনিক লক্ষ্য (অধ্যায়/দিন)</label><input id="ex-cap" type="number" min="0.5" max="20" step="0.5" value="2" required></div>
         </div>
-        <div class="prof-field"><span>Included Subjects (leave unchecked for all)</span><div id="ex-subjs" class="exam-subj-checks"></div></div>
+        <div class="prof-field"><span>অন্তর্ভুক্ত বিষয়সমূহ (খালি রাখলে সব বিষয়)</span><div id="ex-subjs" class="exam-subj-checks"></div></div>
         <div class="row" style="margin:0"><button class="go" type="submit">Add Exam</button></div>
       </form>
       <div id="exam-list" class="exam-grid"></div>
@@ -408,7 +568,7 @@
 
     <section>
       <div class="syl-subbar" style="justify-content:space-between">
-        <h2>Auto Study Plan</h2>
+        <h2>অটো স্টাডি প্ল্যান (Auto Study Plan)</h2>
         <div class="row" style="margin:0">
           <select id="plan-exam-sel" aria-label="Select exam for study plan"></select>
           <button type="button" class="go" id="plan-gen">Generate / Refresh Plan</button>
@@ -421,7 +581,6 @@
   `;
   app.appendChild(page);
 
-  // Add Syllabus button to sidebar nav right after Leaderboard (or 2nd button)
   const sylTab = document.createElement('button');
   sylTab.type = 'button';
   sylTab.textContent = 'Syllabus';
@@ -438,28 +597,11 @@
     if (e.target !== sylTab && e.target.closest('button')) sylTab.classList.remove('go');
   });
 
-  // === Event Wiring ===
-  document.getElementById('syl-starter').onclick = () => {
-    const p = window.ARISE_PROFILE?.get() || { track: 'HSC', study_group: 'Science' };
-    const key1 = `${p.track}:${p.study_group || 'Science'}`;
-    const template = STARTERS[key1] || STARTERS[p.track] || STARTERS['HSC:Science'];
-    let added = 0;
-    updateSetup(c => {
-      if (!c.syllabus) c.syllabus = { subjects: [], awardedCh: {} };
-      const existing = new Set((c.syllabus.subjects || []).map(s => s.name.toLowerCase()));
-      template.forEach(([name, chs], idx) => {
-        if (existing.has(name.toLowerCase())) return;
-        const sid = uid();
-        c.syllabus.subjects.push({
-          id: sid,
-          name,
-          color: PALETTE[(c.syllabus.subjects.length + idx) % PALETTE.length],
-          chapters: chs.map(t => ({ id: uid(), title: t, status: 'not_started', prio: 'normal' }))
-        });
-        added++;
-      });
-    });
-    toast(added ? `Loaded ${added} starter subjects for ${p.track}${p.study_group ? ' ' + p.study_group : ''}.` : 'Starter subjects are already loaded.');
+  document.getElementById('syl-starter').onclick = () => loadFullHscBn(false);
+  document.getElementById('syl-reset-hsc').onclick = () => {
+    const hasExisting = getSyl().subjects.length > 0;
+    if (hasExisting && !confirm('বর্তমান সিলেবাস পরিবর্তন করে সম্পূর্ণ অফিসিয়াল NCTB HSC বিজ্ঞান বাংলা সিলেবাস (১৩টি বিষয়) লোড করবে? তোমার অর্জিত XP নিরাপদ থাকবে।')) return;
+    loadFullHscBn(true);
   };
 
   document.getElementById('syl-add-subj').onsubmit = e => {
@@ -478,7 +620,8 @@
     });
     openSubjects.add(id);
     e.target.reset();
-    toast(`Added ${name}.`);
+    window.ARISE_REFRESH_TIMER_PICKER?.();
+    toast(`${name} যোগ করা হয়েছে।`);
   };
 
   page.addEventListener('click', e => {
@@ -494,16 +637,18 @@
       const id = ren.dataset.renSub;
       const cur = getSyl().subjects.find(s => s.id === id);
       if (!cur) return;
-      const nv = prompt('Rename subject:', cur.name)?.trim();
+      const nv = prompt('বিষয়ের নতুন নাম:', cur.name)?.trim();
       if (nv) updateSetup(c => { const s = c.syllabus.subjects.find(x => x.id === id); if (s) s.name = nv; });
+      window.ARISE_REFRESH_TIMER_PICKER?.();
       return;
     }
     const delS = e.target.closest('[data-del-sub]');
     if (delS) {
       const id = delS.dataset.delSub;
       const cur = getSyl().subjects.find(s => s.id === id);
-      if (!cur || !confirm(`Delete "${cur.name}" and its chapters?`)) return;
+      if (!cur || !confirm(`"${cur.name}" ও এর সব অধ্যায় মুছে ফেলবে?`)) return;
       updateSetup(c => { c.syllabus.subjects = c.syllabus.subjects.filter(x => x.id !== id); });
+      window.ARISE_REFRESH_TIMER_PICKER?.();
       return;
     }
     const bToggle = e.target.closest('[data-bulk-toggle]');
@@ -525,7 +670,8 @@
         lines.forEach(t => sub.chapters.push({ id: uid(), title: t, status: 'not_started', prio: 'normal' }));
       });
       bulkOpen.delete(id);
-      toast(`Added ${lines.length} chapters.`);
+      window.ARISE_REFRESH_TIMER_PICKER?.();
+      toast(`${lines.length}টি অধ্যায় যোগ করা হয়েছে।`);
       return;
     }
     const edCh = e.target.closest('[data-edit-ch]');
@@ -533,8 +679,9 @@
       const [sid, cid] = edCh.dataset.editCh.split(':');
       const ch = getSyl().subjects.find(s => s.id === sid)?.chapters?.find(x => x.id === cid);
       if (!ch) return;
-      const nv = prompt('Edit chapter name:', ch.title)?.trim();
+      const nv = prompt('অধ্যায়ের নতুন নাম:', ch.title)?.trim();
       if (nv) updateSetup(c => { const x = c.syllabus.subjects.find(s => s.id === sid)?.chapters?.find(k => k.id === cid); if (x) x.title = nv; });
+      window.ARISE_REFRESH_TIMER_PICKER?.();
       return;
     }
     const delCh = e.target.closest('[data-del-ch]');
@@ -544,6 +691,7 @@
         const s = c.syllabus.subjects.find(x => x.id === sid);
         if (s) s.chapters = s.chapters.filter(k => k.id !== cid);
       });
+      window.ARISE_REFRESH_TIMER_PICKER?.();
       return;
     }
     const sn = e.target.closest('[data-study-now]');
@@ -557,8 +705,7 @@
       updateSetup(c => { c.exams = (c.exams || []).filter(x => x.id !== id); });
       return;
     }
-    const openSylBtn = e.target.closest('[data-go-syl]');
-    if (openSylBtn) sylTab.click();
+    if (e.target.closest('[data-go-syl]')) sylTab.click();
   });
 
   dashWidget.addEventListener('click', e => {
@@ -580,6 +727,7 @@
         if (sub) sub.chapters.push({ id: uid(), title, status: 'not_started', prio: 'normal' });
       });
       inp.value = '';
+      window.ARISE_REFRESH_TIMER_PICKER?.();
     }
   });
 
@@ -620,16 +768,12 @@
     });
     e.target.reset();
     document.getElementById('ex-cap').value = '2';
-    toast(`Exam "${title}" added.`);
+    toast(`পরীক্ষা "${title}" যোগ করা হয়েছে।`);
   };
 
-  document.getElementById('plan-gen').onclick = () => {
-    const sel = document.getElementById('plan-exam-sel').value;
-    generatePlan(sel);
-  };
+  document.getElementById('plan-gen').onclick = () => generatePlan(document.getElementById('plan-exam-sel').value);
   document.getElementById('plan-resched').onclick = rescheduleMissed;
 
-  // === Rendering ===
   function renderDashWidget() {
     const stats = calcStats();
     const nx = nextUpcomingExam();
@@ -639,8 +783,8 @@
     const examBlock = em
       ? `<div class="dday-num">${em.dLeft >= 0 ? 'D-' + em.dLeft : 'Passed'}</div>
          <div class="row" style="margin:4px 0;align-items:center"><b>${esc(nx.title)}</b><span class="pace-pill ${em.cls}">${em.health}</span></div>
-         <small>${esc(fmtShort(nx.date))} · ${em.needed} ch/day needed (cap ${em.cap})</small>`
-      : `<small>No upcoming exam set yet.</small>`;
+         <small>${esc(fmtShort(nx.date))} · ${em.needed} অধ্যায়/দিন (সক্ষমতা ${em.cap})</small>`
+      : `<small>কোনো আসন্ন পরীক্ষা যোগ করা হয়নি।</small>`;
 
     const nextHtml = recs.length
       ? recs.map(r => `
@@ -648,28 +792,28 @@
           <span class="subj-dot" style="background:${r.color}"></span>
           <div class="next-item-info">
             <b>${esc(r.title)}</b>
-            <small>${esc(r.subName)} · ${r.prio === 'weak' ? 'High priority' : r.status === 'in_progress' ? 'In progress' : r.subjPct + '% done'}</small>
+            <small>${esc(r.subName)} · ${r.prio === 'weak' ? 'অগ্রাধিকার' : r.status === 'in_progress' ? 'চলমান' : r.subjPct + '% সম্পন্ন'}</small>
           </div>
           <button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(r.subName)}" data-sn-ch="${esc(r.title)}">Study Now</button>
         </div>
       `).join('')
-      : `<small>${stats.total ? 'All syllabus chapters completed!' : 'Add subjects in Syllabus to unlock smart study recommendations.'}</small>`;
+      : `<small>${stats.total ? 'সব অধ্যায় সম্পন্ন!' : 'সিলেবাস ট্যাবে গিয়ে NCTB HSC সিলেবাস লোড করো।'}</small>`;
 
     dashWidget.innerHTML = `
       <section class="dash-syl-card">
         <div class="syl-subbar" style="justify-content:space-between;margin-bottom:4px">
-          <h2 style="margin:0">Syllabus &amp; Next Exam</h2>
+          <h2 style="margin:0">সিলেবাস ও পরীক্ষা</h2>
           <button type="button" class="study-now-btn" data-go-syl="1">Open</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
           <b class="num" style="font-size:1.35rem">${stats.pct}%</b>
-          <small class="num">${stats.done}/${stats.total} chapters</small>
+          <small class="num">${stats.done}/${stats.total} অধ্যায়</small>
         </div>
         <div class="syl-bar"><i style="width:${stats.pct}%"></i></div>
         <div style="margin-top:12px">${examBlock}</div>
       </section>
       <section class="dash-syl-card">
-        <h2 style="margin:0">Next Up to Study</h2>
+        <h2 style="margin:0">পরবর্তী পড়া (Next Up)</h2>
         <div class="dash-next-list">${nextHtml}</div>
       </section>
     `;
@@ -681,15 +825,13 @@
     const nx = nextUpcomingExam();
     const em = examMetrics(nx);
 
-    // KPI Bar
     document.getElementById('syl-kpis').innerHTML = `
-      <div class="syl-kpi"><small>Overall Completed</small><strong>${stats.pct}%</strong><div class="syl-bar"><i style="width:${stats.pct}%"></i></div></div>
-      <div class="syl-kpi"><small>Chapters Done</small><strong>${stats.done} / ${stats.total}</strong></div>
-      <div class="syl-kpi"><small>Estimated Pace</small><strong>${em ? em.needed + ' ch/day' : '—'}</strong></div>
-      <div class="syl-kpi"><small>Next Exam</small><strong>${em ? (em.dLeft >= 0 ? 'D-' + em.dLeft : 'Passed') : 'None'}</strong></div>
+      <div class="syl-kpi"><small>মোট সম্পন্ন</small><strong>${stats.pct}%</strong><div class="syl-bar"><i style="width:${stats.pct}%"></i></div></div>
+      <div class="syl-kpi"><small>অধ্যায় সম্পন্ন</small><strong>${stats.done} / ${stats.total}</strong></div>
+      <div class="syl-kpi"><small>প্রয়োজনীয় গতি</small><strong>${em ? em.needed + ' ch/day' : '—'}</strong></div>
+      <div class="syl-kpi"><small>পরবর্তী পরীক্ষা</small><strong>${em ? (em.dLeft >= 0 ? 'D-' + em.dLeft : 'Passed') : 'None'}</strong></div>
     `;
 
-    // Subject Accordion Cards
     const subEl = document.getElementById('syl-subjects');
     subEl.innerHTML = syl.subjects.length ? syl.subjects.map(sub => {
       const sp = stats.perSubj.get(sub.id) || { total: 0, done: 0, pct: 0 };
@@ -706,7 +848,7 @@
             ${PRIO_LIST.map(([k, lb]) => `<option value="${k}" ${(ch.prio || 'normal') === k ? 'selected' : ''}>${lb}</option>`).join('')}
           </select>
           <div class="ch-actions">
-            <button type="button" data-study-now="1" data-sn-sub="${esc(sub.name)}" data-sn-ch="${esc(ch.title)}" title="Study in timer">Timer</button>
+            <button type="button" data-study-now="1" data-sn-sub="${esc(sub.name)}" data-sn-ch="${esc(ch.title)}" title="ফোকাস টাইমারে পড়ো">Timer</button>
             <button type="button" class="x" data-edit-ch="${sub.id}:${ch.id}" title="Edit">✎</button>
             <button type="button" class="x" data-del-ch="${sub.id}:${ch.id}" title="Delete">✕</button>
           </div>
@@ -720,7 +862,7 @@
             <div class="subj-meta">
               <div class="subj-meta-top">
                 <b>${esc(sub.name)}</b>
-                <span class="subj-pct">${sp.pct}% · ${sp.done}/${sp.total} chapters</span>
+                <span class="subj-pct">${sp.pct}% · ${sp.done}/${sp.total}টি অধ্যায়</span>
               </div>
               <div class="syl-bar"><i style="width:${sp.pct}%;background:${sub.color || '#3B82F6'}"></i></div>
             </div>
@@ -729,7 +871,7 @@
           <div class="subj-body">
             <div class="subj-tools">
               <form data-add-ch="${sub.id}" class="row" style="margin:0;flex:1;min-width:200px">
-                <input placeholder="Add chapter..." required>
+                <input placeholder="নতুন অধ্যায় যোগ করো..." required>
                 <button class="go" type="submit">Add</button>
               </form>
               <div class="row" style="margin:0">
@@ -740,36 +882,33 @@
             </div>
             ${isBulk ? `
               <div class="bulk-box">
-                <small>Paste one chapter per line:</small>
-                <textarea data-bulk-ta="${sub.id}" placeholder="Chapter 1: Vector&#10;Chapter 2: Dynamics&#10;Chapter 3: Optics"></textarea>
+                <small>প্রতি লাইনে একটি করে অধ্যায়ের নাম লেখো:</small>
+                <textarea data-bulk-ta="${sub.id}" placeholder="অধ্যায় ১: ভেক্টর&#10;অধ্যায় ২: গতিবিদ্যা&#10;অধ্যায় ৩: বলবিদ্যা"></textarea>
                 <div><button type="button" class="go" data-bulk-add="${sub.id}">Add All</button></div>
               </div>` : ''}
-            <div class="ch-list">${chRows || '<small>No chapters yet. Add one above or use Bulk Add.</small>'}</div>
+            <div class="ch-list">${chRows || '<small>এখনো কোনো অধ্যায় নেই।</small>'}</div>
           </div>
         </div>
       `;
-    }).join('') : '<small>No subjects yet. Click <b>Load Starter Subjects</b> above or add a custom subject.</small>';
+    }).join('') : '<small>এখনো কোনো বিষয় যোগ করা হয়নি। <b>রিসেট / সম্পূর্ণ HSC সিলেবাস লোড করুন</b> বাটনে ক্লিক করো!</small>';
 
-    // What to Study Next
     const recs = getRecommendations(3);
     document.getElementById('syl-next').innerHTML = recs.length ? recs.map(r => `
       <div class="next-item">
         <span class="subj-dot" style="background:${r.color}"></span>
         <div class="next-item-info">
           <b>${esc(r.title)}</b>
-          <small>${esc(r.subName)}${r.dLeft != null ? ` · D-${r.dLeft} (${esc(r.examTitle)})` : ''} · ${r.prio === 'weak' ? 'Weak / High Priority' : r.status === 'in_progress' ? 'In Progress' : r.subjPct + '% subject done'}</small>
+          <small>${esc(r.subName)}${r.dLeft != null ? ` · D-${r.dLeft} (${esc(r.examTitle)})` : ''} · ${r.prio === 'weak' ? 'দুর্বল / অগ্রাধিকার' : r.status === 'in_progress' ? 'চলমান' : r.subjPct + '% সম্পন্ন'}</small>
         </div>
         <button type="button" class="go study-now-btn" data-study-now="1" data-sn-sub="${esc(r.subName)}" data-sn-ch="${esc(r.title)}">Study Now</button>
       </div>
-    `).join('') : '<small>Nothing pending — you are all caught up!</small>';
+    `).join('') : '<small>সব অধ্যায় সম্পন্ন!</small>';
 
-    // Exam subject checkboxes
     const exSubjs = document.getElementById('ex-subjs');
     exSubjs.innerHTML = syl.subjects.length
       ? syl.subjects.map(s => `<label><input type="checkbox" value="${s.id}"> ${esc(s.name)}</label>`).join('')
-      : '<small>Add subjects above first (or leave blank for all).</small>';
+      : '<small>আগে বিষয় যোগ করো।</small>';
 
-    // Exams list
     const exams = getExams().sort((a, b) => a.date.localeCompare(b.date));
     document.getElementById('exam-list').innerHTML = exams.length ? exams.map(ex => {
       const m = examMetrics(ex);
@@ -783,23 +922,21 @@
             <span class="dday-num" style="font-size:1.35rem">${m.dLeft >= 0 ? 'D-' + m.dLeft : 'Passed'}</span>
             <span class="pace-pill ${m.cls}">${m.health}</span>
           </div>
-          <small>${esc(fmtShort(ex.date))} · ${m.done}/${m.total} ch done · Need ${m.needed}/day (cap ${m.cap}) · ${m.bufferDays}d revision buffer</small>
+          <small>${esc(fmtShort(ex.date))} · ${m.done}/${m.total} সম্পন্ন · ${m.needed}/দিন (সক্ষমতা ${m.cap}) · ${m.bufferDays} দিন রিভিশন বাফার</small>
         </div>
       `;
-    }).join('') : '<small>No upcoming exams added yet.</small>';
+    }).join('') : '<small>কোনো আসন্ন পরীক্ষা যোগ করা হয়নি।</small>';
 
-    // Plan exam dropdown
     const sel = document.getElementById('plan-exam-sel');
     const prevSel = sel.value;
-    sel.innerHTML = exams.map(ex => `<option value="${ex.id}">${esc(ex.title)} (${esc(ex.date)})</option>`).join('') || '<option value="">No exams</option>';
+    sel.innerHTML = exams.map(ex => `<option value="${ex.id}">${esc(ex.title)} (${esc(ex.date)})</option>`).join('') || '<option value="">পরীক্ষা নেই</option>';
     if (prevSel && exams.some(ex => ex.id === prevSel)) sel.value = prevSel;
 
-    // Study Plan Roadmap
     const plan = getPlan();
     const metaEl = document.getElementById('plan-meta');
     const mapEl = document.getElementById('plan-roadmap');
     if (!plan?.days?.length) {
-      metaEl.textContent = 'Add an exam and click Generate / Refresh Plan to create a balanced Day-by-Day & Weekly Roadmap with an automatic 15–20% revision buffer.';
+      metaEl.textContent = 'একটি পরীক্ষা যোগ করে Generate / Refresh Plan ক্লিক করলে শেষ ১৫–২০% দিন রিভিশন ও মক টেস্ট বাফার রেখে ব্যালেন্সড স্টাডি প্ল্যান তৈরি হবে।';
       mapEl.innerHTML = '';
       return;
     }
@@ -807,38 +944,38 @@
     const chStatusMap = new Map();
     syl.subjects.forEach(s => (s.chapters || []).forEach(ch => chStatusMap.set(ch.id, ch.status)));
     const t = todayStr();
-    metaEl.textContent = `Plan for ${plan.examTitle || 'Exam'} · Generated ${plan.generatedOn} · Final ${plan.bufferDays} day${plan.bufferDays === 1 ? '' : 's'} reserved for Revision & Mock Tests.`;
+    metaEl.textContent = `${plan.examTitle || 'Exam'} · তৈরি ${plan.generatedOn} · শেষ ${plan.bufferDays} দিন রিভিশন ও মক টেস্ট বাফার।`;
 
     let html = '', curWeek = -1;
     plan.days.forEach((d, idx) => {
       const wk = Math.floor(idx / 7) + 1;
       if (wk !== curWeek) {
         curWeek = wk;
-        html += `<div class="plan-week-head">Week ${wk}</div>`;
+        html += `<div class="plan-week-head">সপ্তাহ ${wk} (Week ${wk})</div>`;
       }
       const isT = d.date === t;
       const uncheckedPast = d.date < t && !d.isBuffer && d.items.some(it => chStatusMap.get(it.chId) !== 'done');
       const cls = ['plan-day', isT ? 'is-today' : '', d.isBuffer ? 'is-buffer' : '', uncheckedPast ? 'is-missed' : ''].filter(Boolean).join(' ');
       const body = d.isBuffer
-        ? '<small>Revision &amp; Mock Test Buffer — review weak chapters and solve past papers.</small>'
+        ? '<small>রিভিশন ও মক টেস্ট বাফার — দুর্বল অধ্যায় ও বিগত বছরের প্রশ্ন অনুশীলন করো।</small>'
         : (d.items.length
           ? d.items.map(it => {
               const done = chStatusMap.get(it.chId) === 'done';
               return `<div class="plan-item ${done ? 'done' : ''}"><label><input type="checkbox" data-plan-done="${it.subjId}:${it.chId}" ${done ? 'checked' : ''}><span class="subj-dot" style="background:${it.color}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Timer</button></div>`;
             }).join('')
-          : '<small>Light review / catch-up day.</small>');
-      html += `<div class="${cls}"><div class="plan-day-head"><strong>${esc(fmtShort(d.date))}${isT ? ' · Today' : ''}</strong>${d.isBuffer ? '<span class="pace-pill pace-warn">Revision</span>' : uncheckedPast ? '<span class="pace-pill pace-bad">Missed</span>' : ''}</div>${body}</div>`;
+          : '<small>হালকা রিভিশন / ক্যাচ-আপ দিন।</small>');
+      html += `<div class="${cls}"><div class="plan-day-head"><strong>${esc(fmtShort(d.date))}${isT ? ' · Today' : ''}</strong>${d.isBuffer ? '<span class="pace-pill pace-warn">রিভিশন</span>' : uncheckedPast ? '<span class="pace-pill pace-bad">মিসড</span>' : ''}</div>${body}</div>`;
     });
     mapEl.innerHTML = html;
   }
 
-  // Hook global render() so Dashboard widget & Syllabus stay live-synced
   if (typeof window.render === 'function') {
     const baseR = window.render;
     window.render = function () {
       baseR();
       renderDashWidget();
       if (page.style.display !== 'none') renderSyllabus();
+      window.ARISE_REFRESH_TIMER_PICKER?.();
     };
   }
 

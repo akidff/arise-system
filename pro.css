@@ -1,74 +1,105 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
 
 :root:root:root {
-  --paper: #07090F;
-  --sheet: rgba(14, 17, 26, 0.62);
-  --glass: rgba(14, 17, 26, 0.62);
-  --glass-hi: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
-  --glass-input: rgba(10, 12, 18, 0.72);
+  --paper: #071022;
+  --sheet: rgba(14, 20, 34, 0.56);
+  --glass: rgba(14, 20, 34, 0.56);
+  --glass-hi: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  --glass-input: rgba(7, 16, 34, 0.68);
   --ink: #F1F5F9;
-  --ink-soft: #CBD5E1;
-  --soft: #8E98AB;
-  --edge: rgba(255, 255, 255, 0.10);
-  --edge-hi: rgba(255, 255, 255, 0.22);
-  --rule: rgba(255, 255, 255, 0.08);
-  --blue: #3B82F6;
+  --ink-soft: #D6E2F5;
+  --soft: #96A9C6;
+  --edge: rgba(255, 255, 255, 0.12);
+  --edge-hi: rgba(255, 255, 255, 0.24);
+  --rule: rgba(255, 255, 255, 0.09);
+  --blue: #1D63ED;
   --blue-hi: #60A5FA;
-  --cyan: #38BDF8;
-  --hl: #3B82F6;
+  --cyan: #22D3EE;
+  --hl: #1D63ED;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.35);
-  --shadow-glass-hover: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 18px 42px rgba(0, 0, 0, 0.44);
+  --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px rgba(2, 8, 23, 0.42);
+  --shadow-glass-hover: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 20px 44px rgba(2, 8, 23, 0.50);
 }
 
-/* Base Canvas & Living Aurora Mesh Backdrop */
+/* Base Canvas & macOS Sequoia "Apple Silk Light Ribbons" Backdrop */
 html {
-  background: #07090F;
+  background: #071022;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
-  background: #07090F;
+  font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  background: #071022;
   color: var(--ink);
   cursor: auto;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-body::before {
-  content: "" !important;
-  display: block !important;
-  position: fixed !important;
-  inset: -25% !important;
-  z-index: -1 !important;
-  pointer-events: none !important;
-  opacity: 0.9 !important;
-  filter: blur(60px) !important;
+body::before, body::after, #halo, .spark, claude-header {
+  display: none !important;
+}
+
+#silk-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse 52% 44% at 18% 20%, rgba(37, 99, 235, 0.22), transparent 68%),
-    radial-gradient(ellipse 46% 40% at 84% 26%, rgba(56, 189, 248, 0.13), transparent 68%),
-    radial-gradient(ellipse 54% 46% at 62% 84%, rgba(79, 70, 229, 0.16), transparent 70%),
-    radial-gradient(ellipse 42% 38% at 14% 78%, rgba(15, 23, 42, 0.55), transparent 68%);
-  animation: auroraDrift 24s ease-in-out infinite alternate !important;
+    radial-gradient(ellipse 80% 60% at 20% 10%, #0B1F4B 0%, transparent 65%),
+    radial-gradient(ellipse 75% 65% at 85% 88%, #0E2A63 0%, transparent 65%),
+    linear-gradient(155deg, #071022 0%, #08152E 52%, #050C1C 100%);
+}
+.silk-svg {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  display: block;
+}
+.silk-wave {
+  transform-box: fill-box;
+  transform-origin: center;
   will-change: transform;
 }
+.silk-w1 { animation: silkDrift1 24s ease-in-out infinite alternate; }
+.silk-w2 { animation: silkDrift2 28s ease-in-out infinite alternate; }
+.silk-w3 { animation: silkDrift3 22s ease-in-out infinite alternate; }
 
-@keyframes auroraDrift {
-  0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
-  50%  { transform: translate3d(3%, 2.5%, 0) scale(1.06); }
-  100% { transform: translate3d(-1.5%, 4%, 0) scale(1.02); }
+@keyframes silkDrift1 {
+  0%   { transform: translate3d(-2%, 1%, 0) scale(1.02); }
+  50%  { transform: translate3d(2.5%, -2.5%, 0) scale(1.06); }
+  100% { transform: translate3d(-1%, -3%, 0) scale(1.04); }
+}
+@keyframes silkDrift2 {
+  0%   { transform: translate3d(2%, -1.5%, 0) scale(1.03); }
+  50%  { transform: translate3d(-2.5%, 2%, 0) scale(1.07); }
+  100% { transform: translate3d(1.5%, 3%, 0) scale(1.03); }
+}
+@keyframes silkDrift3 {
+  0%   { transform: translate3d(-1.5%, -2%, 0) scale(1.02); }
+  50%  { transform: translate3d(3%, 2%, 0) scale(1.05); }
+  100% { transform: translate3d(-2%, 2.5%, 0) scale(1.04); }
 }
 
-/* Remove legacy cheap blobs/sparkle layer/claude-header */
-body::after, #halo, .spark, claude-header {
-  display: none !important;
+.silk-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+main {
+  position: relative;
+  z-index: 2;
 }
 
 body.oled {
   background: #000 !important;
 }
-body.oled::before {
+body.oled #silk-bg {
   display: none !important;
 }
 
@@ -134,7 +165,7 @@ section > *, .today > *, .target > *, .podium div > *,
 
 /* Typography & Readability */
 h1, h2, .big, .target b, #targets input {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif !important;
+  font-family: 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif !important;
   background: none;
   color: var(--ink) !important;
   -webkit-text-fill-color: currentColor;
@@ -734,27 +765,16 @@ tr.me {
   animation: barShimmer 4.2s ease-in-out infinite;
 }
 
-/* Auth Modal — Unified Liquid Glass "Command Gate" */
+/* Auth Modal — Unified Liquid Glass "Command Gate" over Silk Light Ribbons */
 #auth {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #07090F !important;
+  background: rgba(7, 16, 34, 0.28) !important;
   overflow: auto;
 }
 #auth::before {
-  content: "";
-  position: fixed;
-  inset: -25%;
-  z-index: 0;
-  pointer-events: none;
-  filter: blur(60px);
-  background:
-    radial-gradient(ellipse 52% 44% at 18% 20%, rgba(37, 99, 235, 0.24), transparent 68%),
-    radial-gradient(ellipse 46% 40% at 84% 26%, rgba(56, 189, 248, 0.14), transparent 68%),
-    radial-gradient(ellipse 54% 46% at 62% 84%, rgba(79, 70, 229, 0.18), transparent 70%);
-  animation: auroraDrift 24s ease-in-out infinite alternate;
-  will-change: transform;
+  display: none !important;
 }
 #auth > div {
   position: relative;
@@ -1246,7 +1266,7 @@ label:has(#imp):hover {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  body::before {
+  .silk-wave {
     animation: none !important;
   }
 }

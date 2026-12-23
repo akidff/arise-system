@@ -576,3 +576,167 @@
 @media(min-width:900px) {
   #arise-mini-toast { bottom: 26px; }
 }
+
+/* === Focus Timer Studio Layout (Row 1 Modes | Row 2 Bengali Picker | Row 3 Hero Ring) === */
+#timer.timer-studio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 20px !important;
+  text-align: center;
+}
+#timer.timer-studio h2 {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+.timer-row-modes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.timer-row-modes #modes {
+  margin: 0 auto !important;
+  justify-content: center;
+  border-radius: 999px !important;
+  padding: 4px !important;
+}
+.timer-row-modes #modes button {
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  font-size: 0.86rem !important;
+}
+.timer-row-modes #modes .seg-indicator {
+  border-radius: 999px !important;
+}
+#custom-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+#custom-wrap[hidden] {
+  display: none !important;
+}
+#custom-wrap #custom {
+  width: 160px !important;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.timer-picker {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)), rgba(14, 20, 34, 0.56);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 26px rgba(2, 8, 23, 0.35);
+  text-align: left;
+}
+.tp-field, #tp-custom-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+.tp-field label, #tp-custom-wrap label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #96A9C6;
+  letter-spacing: 0.02em;
+}
+.tp-field select {
+  width: 100%;
+  padding: 9px 12px !important;
+  font-family: 'Hind Siliguri', 'Inter', sans-serif !important;
+  font-size: 0.94rem !important;
+  white-space: normal;
+  text-overflow: ellipsis;
+}
+#tp-custom-wrap {
+  max-width: 440px;
+  text-align: left;
+}
+#tp-custom-wrap[hidden] {
+  display: none !important;
+}
+#tp-custom-wrap #tsub {
+  width: 100%;
+  padding: 9px 12px !important;
+  font-family: 'Hind Siliguri', 'Inter', sans-serif !important;
+}
+
+.timer-hero {
+  position: relative;
+  width: 244px;
+  height: 244px;
+  display: grid;
+  place-items: center;
+  margin: 4px auto;
+}
+.timer-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.timer-ring .tr-bg {
+  fill: rgba(7, 16, 34, 0.36);
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 8;
+}
+.timer-ring .tr-arc {
+  fill: none;
+  stroke: url(#tRingGrad);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.30));
+}
+body.timer-active .timer-ring .tr-arc {
+  animation: ringBreathe 2.6s ease-in-out infinite;
+}
+.timer-center {
+  position: relative;
+  z-index: 1;
+}
+#timer.timer-studio #clock {
+  font-size: clamp(3.4rem, 12vw, 4.75rem) !important;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #F8FAFC !important;
+}
+#timer.timer-studio .chips {
+  justify-content: center;
+  max-width: 480px;
+}
+#timer.timer-studio #tgo,
+#timer.timer-studio #tlog,
+#timer.timer-studio #treset {
+  padding: 9px 18px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+#timer.timer-studio #tmsg {
+  font-size: 0.78rem;
+  color: #96A9C6;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+@media(min-width:520px) {
+  .timer-picker {
+    max-width: 440px;
+  }
+  #tp-custom-wrap { max-width: 440px; }
+}

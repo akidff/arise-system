@@ -116,6 +116,36 @@ select{font:inherit;color:var(--ink);background:#0a1020;border:1px solid var(--e
 </style>
 </head>
 <body>
+<div id="silk-bg" aria-hidden="true">
+  <svg class="silk-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="silkG1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0B1F4B" stop-opacity="0.88"/>
+        <stop offset="50%" stop-color="#1D63ED" stop-opacity="0.58"/>
+        <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.34"/>
+      </linearGradient>
+      <linearGradient id="silkG2" x1="100%" y1="10%" x2="0%" y2="90%">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.36"/>
+        <stop offset="48%" stop-color="#1D63ED" stop-opacity="0.52"/>
+        <stop offset="100%" stop-color="#0B1F4B" stop-opacity="0.72"/>
+      </linearGradient>
+      <linearGradient id="silkG3" x1="10%" y1="100%" x2="90%" y2="0%">
+        <stop offset="0%" stop-color="#071022" stop-opacity="0.85"/>
+        <stop offset="55%" stop-color="#1D63ED" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.28"/>
+      </linearGradient>
+      <filter id="silkBlur" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="24"/>
+      </filter>
+    </defs>
+    <g filter="url(#silkBlur)">
+      <path class="silk-wave silk-w1" d="M-120,640 C160,420 420,820 760,520 C1080,240 1280,540 1580,300 L1580,980 L-120,980 Z" fill="url(#silkG1)"/>
+      <path class="silk-wave silk-w2" d="M-140,260 C240,520 560,80 940,360 C1180,540 1340,220 1580,180 L1580,-80 L-140,-80 Z" fill="url(#silkG2)"/>
+      <path class="silk-wave silk-w3" d="M-120,460 C220,300 480,620 860,390 C1120,235 1300,480 1580,390 L1580,760 C1240,620 960,840 620,640 C300,450 80,720 -120,620 Z" fill="url(#silkG3)"/>
+    </g>
+  </svg>
+  <div class="silk-grain"></div>
+</div>
 <claude-header><h1>Arise System</h1></claude-header>
 <main>
 <div id="toast" role="status"></div>
@@ -492,6 +522,6 @@ mute.onclick=()=>{muted=!muted;try{localStorage.setItem('arise-mute',muted?'1':'
 label();render();
 })();
 </script>
-<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="liquid-glass.js"></script>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script>
 </body>
 </html>
