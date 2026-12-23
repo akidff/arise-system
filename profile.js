@@ -378,6 +378,14 @@
       return iso(d);
     }
 
+    function getTimeframe() {
+      const activeModeBtn = document.querySelector('#lbf button.go');
+      const m = activeModeBtn ? activeModeBtn.textContent.trim().toLowerCase() : 'week';
+      if (m === 'today') return 'today';
+      if (m === 'all time' || m === 'all_time') return 'all_time';
+      return 'week';
+    }
+
     function renderLbEnhanced() {
       const podium = document.getElementById('podium');
       const rowsEl = document.getElementById('rows');
@@ -392,13 +400,20 @@
         if (!r || !r.username || seen.has(r.username)) return false;
         seen.add(r.username);
         return true;
-      }).map(r => ({
-        ...r,
-        xp: Number.isFinite(+r.xp) ? Math.max(0, +r.xp) : 0,
-        minutes: Number.isFinite(+r.minutes) ? Math.max(0, +r.minutes) : 0,
-        total_xp: Number.isFinite(+r.total_xp) ? Math.max(0, +r.total_xp) : 0,
-        streak: Number.isFinite(+r.streak) ? Math.max(0, +r.streak) : 0
-      }));
+      }).map(r => {
+        const totalXp = Number.isFinite(+r.total_xp) ? Math.max(0, +r.total_xp) : 0;
+        const lv = Number.isFinite(+r.level) && +r.level > 0 ? +r.level : lbLevel(totalXp);
+        return {
+          ...r,
+          me: !!(r.is_current_user ?? r.me),
+          xp: Number.isFinite(+r.xp) ? Math.max(0, +r.xp) : 0,
+          minutes: Number.isFinite(+r.minutes) ? Math.max(0, +r.minutes) : (Number.isFinite(+r.study_hours) ? Math.round(+r.study_hours * 60) : 0),
+          total_xp: totalXp,
+          streak: Number.isFinite(+r.streak) ? Math.max(0, +r.streak) : 0,
+          level: lv,
+          rank_tier: r.rank_tier || rank(lv)
+        };
+      });
 
       if (lbTrackFilter === 'mine') {
         const myTrack = window.ARISE_PROFILE.get().track;
@@ -445,10 +460,19 @@
       const sb = window.sb;
       if (!sb) return;
       try {
-        const { data, error } = await sb.rpc('leaderboard', { since: getSinceDate() });
+        const tf = getTimeframe();
+        const trFilter = lbTrackFilter === 'mine' ? (window.ARISE_PROFILE.get().track || 'all') : 'all';
+        // Prefer privacy-safe minimal-column get_leaderboard() RPC
+        let { data, error } = await sb.rpc('get_leaderboard', { timeframe: tf, track_filter: trFilter });
+        if (error && (error.code === 'PGRST202' || /get_leaderboard|does not exist/i.test(error.message || ''))) {
+          // Graceful fallback until security_lockdown.sql is executed in Supabase
+          const legacy = await sb.rpc('leaderboard', { since: getSinceDate() });
+          data = legacy.data;
+          error = legacy.error;
+        }
         if (error) {
           const st = document.getElementById('standing');
-          if (st) st.textContent = 'Could not load the leaderboard. Check Supabase SQL setup.';
+          if (st) st.textContent = 'Could not load the leaderboard. Run security_lockdown.sql in Supabase.';
           return;
         }
         lbCache = Array.isArray(data) ? data : [];

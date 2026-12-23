@@ -7,6 +7,31 @@
   let ready;
   const signedIn = new Promise(r => { ready = r; });
 
+  // Per-user namespaced localStorage / sessionStorage isolation helper
+  let activeUid = null;
+  const nsKey = name => `arise_${activeUid || 'guest'}_${name}`;
+  const clearAllUserStorage = () => {
+    try {
+      const toDrop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k === 'khata' || k.startsWith('arise-') || k.startsWith('arise_'))) toDrop.push(k);
+      }
+      toDrop.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+  };
+  window.ARISE_STORAGE = {
+    uid: () => activeUid,
+    key: nsKey,
+    get: name => { try { return localStorage.getItem(nsKey(name)); } catch (e) { return null; } },
+    set: (name, val) => { try { localStorage.setItem(nsKey(name), val); } catch (e) {} },
+    remove: name => { try { localStorage.removeItem(nsKey(name)); } catch (e) {} },
+    getTab: () => { try { return sessionStorage.getItem(nsKey('tab')); } catch (e) { return null; } },
+    setTab: val => { try { sessionStorage.setItem(nsKey('tab'), val); } catch (e) {} },
+    clearAll: clearAllUserStorage
+  };
+
   window.claude = {
     use: async name => {
       if (name === 'downloads') {
@@ -34,7 +59,8 @@
           onSnapshot: (next, fail) => {
             const load = async () => {
               try {
-                const { data, error } = await sb.from('docs').select('id,data').limit(1000);
+                // Defense-in-depth: explicitly scope query to authenticated user_id
+                const { data, error } = await sb.from('docs').select('id,data').eq('user_id', me.id).limit(1000);
                 if (error) return fail(error);
                 next({ docs: (data || []).map(r => ({ id: r.id, data: () => r.data })), metadata: { fromCache: false } });
               } catch (err) {
@@ -43,7 +69,7 @@
             };
             load();
             document.addEventListener('visibilitychange', () => {
-              if (!document.hidden) load();
+              if (!document.hidden && activeUid === me.id) load();
             });
           }
         })
@@ -412,10 +438,12 @@
       return;
     }
     if (current && current !== session.user.id) {
+      clearAllUserStorage();
       location.reload();
       return;
     }
     current = session.user.id;
+    activeUid = session.user.id;
     g('auth').hidden = true;
     if (!resolved) {
       resolved = true;
@@ -459,7 +487,12 @@
   }, 0));
 
   const leave = async () => {
-    try { localStorage.removeItem('arise-timer'); } catch (e) {}
+    // Strictly wipe ALL in-memory & user-scoped cached storage before switching users
+    try { if (typeof window.ARISE_WIPE_MEMORY === 'function') window.ARISE_WIPE_MEMORY(); } catch (e) {}
+    clearAllUserStorage();
+    activeUid = null;
+    current = null;
+    ['email', 'pw', 'uname'].forEach(id => { const el = g(id); if (el) el.value = ''; });
     await sb.auth.signOut({ scope: 'local' });
   };
 

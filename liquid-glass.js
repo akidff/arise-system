@@ -67,7 +67,7 @@
   if (themesEl) {
     const syncThemeActive = () => {
       let cur = 'Hunter Blue';
-      try { cur = localStorage.getItem('arise-theme') || 'Hunter Blue'; } catch (e) {}
+      try { cur = (window.ARISE_STORAGE ? window.ARISE_STORAGE.get('theme') : localStorage.getItem('arise-theme')) || 'Hunter Blue'; } catch (e) {}
       themesEl.querySelectorAll('button').forEach(b => b.classList.toggle('seg-on', b.textContent.trim() === cur));
     };
     syncThemeActive();
@@ -295,7 +295,7 @@
     authSegCtrl && authSegCtrl.update();
   };
   try {
-    const savedT = sessionStorage.getItem('arise-tab');
+    const savedT = window.ARISE_STORAGE ? window.ARISE_STORAGE.getTab() : sessionStorage.getItem('arise-tab');
     if (savedT === 'Leaderboard' || savedT === 'Syllabus') {
       const btn = [...(tabsEl?.querySelectorAll('button') || [])].find(b => b.textContent.trim() === savedT);
       if (btn) btn.click();
@@ -304,7 +304,7 @@
   if (tabsEl) {
     tabsEl.addEventListener('click', e => {
       const b = e.target.closest('button');
-      if (b) { try { sessionStorage.setItem('arise-tab', b.textContent.trim()); } catch (err) {} }
+      if (b) { try { window.ARISE_STORAGE ? window.ARISE_STORAGE.setTab(b.textContent.trim()) : sessionStorage.setItem('arise-tab', b.textContent.trim()); } catch (err) {} }
     });
   }
   requestAnimationFrame(() => {

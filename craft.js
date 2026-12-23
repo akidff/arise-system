@@ -37,7 +37,8 @@
   let tickAc = null;
   function microTick() {
     try {
-      if (localStorage.getItem('arise-mute') === '1') return;
+      const muted = window.ARISE_STORAGE ? window.ARISE_STORAGE.get('mute') : localStorage.getItem('arise-mute');
+      if (muted === '1') return;
     } catch (e) {}
     try { navigator.vibrate?.(12); } catch (e) {}
     try {
