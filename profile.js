@@ -1,0 +1,488 @@
+(() => {
+  const TRACKS = ['SSC', 'HSC', 'Admission', 'University', 'Job Prep', 'Self-Study'];
+  const GROUPS = ['Science', 'Business Studies', 'Humanities'];
+  const YEARS = ['2025', '2026', '2027', '2028', '2029', '2030'];
+
+  // Shared toast helper used by profile.js and syllabus.js
+  let toastTimer = null;
+  window.ARISE_TOAST = (msg, isErr = false) => {
+    let t = document.getElementById('arise-mini-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'arise-mini-toast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.toggle('err', !!isErr);
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  };
+
+  const initials = name => {
+    const s = String(name || 'H').trim();
+    const parts = s.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return s.slice(0, 2).toUpperCase();
+  };
+
+  const safeImgUrl = url => (typeof url === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(url)) ? url : '';
+
+  const avatarHtml = (url, name, cls = '') => {
+    const src = safeImgUrl(url);
+    return src
+      ? `<span class="av-circle ${cls}"><img src="${src}" alt="${esc(name || 'Avatar')}"></span>`
+      : `<span class="av-circle ${cls}">${esc(initials(name))}</span>`;
+  };
+
+  const trackLabel = p => {
+    if (!p) return '';
+    const tr = p.track || '';
+    const grp = (tr === 'SSC' || tr === 'HSC') && p.study_group ? p.study_group : '';
+    const yr = (tr === 'SSC' || tr === 'HSC') && p.target_year ? p.target_year : '';
+    return [tr, grp, yr].filter(Boolean).join(' · ');
+  };
+
+  const needsGroup = tr => tr === 'SSC' || tr === 'HSC';
+
+  // Compress uploaded image to <= 256x256 WebP/JPEG data URL on client canvas
+  async function compressAvatar(file, maxLen = 115000) {
+    if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = () => rej(new Error('Could not read that image.'));
+        i.src = objUrl;
+      });
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      const sx = ((img.naturalWidth || img.width) - side) / 2;
+      const sy = ((img.naturalHeight || img.height) - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+      for (const mime of ['image/webp', 'image/jpeg']) {
+        for (const q of [0.82, 0.72, 0.60, 0.48, 0.36]) {
+          const out = canvas.toDataURL(mime, q);
+          if (out.startsWith('data:' + mime) && out.length <= maxLen) return out;
+        }
+      }
+      // Fallback smaller dimensions for extremely noisy images
+      const small = document.createElement('canvas');
+      small.width = 160; small.height = 160;
+      small.getContext('2d').drawImage(canvas, 0, 0, 160, 160);
+      return small.toDataURL('image/jpeg', 0.65);
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  // Local profile state synced with Supabase + setup.profileMeta fallback
+  const localMeta = () => store.setup?.profileMeta || {};
+  let profile = {
+    user_id: null,
+    username: '',
+    display_name: '',
+    track: 'HSC',
+    study_group: 'Science',
+    target_year: '',
+    bio: '',
+    avatar_url: '',
+    public: true
+  };
+  let draftAvatar = null; // null = unchanged, '' = removed, 'data:...' = new image
+  let lbTrackFilter = 'all';
+  let lbCache = [];
+
+  window.ARISE_PROFILE = {
+    get: () => ({
+      ...profile,
+      ...(localMeta().track ? {
+        track: profile.track || localMeta().track,
+        study_group: profile.study_group || localMeta().study_group || '',
+        target_year: profile.target_year || localMeta().target_year || '',
+        bio: profile.bio || localMeta().bio || '',
+        avatar_url: profile.avatar_url || localMeta().avatar_url || ''
+      } : {})
+    }),
+    avatarHtml,
+    trackLabel,
+    initials
+  };
+
+  // === Upgrade Settings -> Profile Designer ===
+  const pf = document.getElementById('pf');
+  if (pf) {
+    const sec = pf.closest('section');
+    if (sec) sec.querySelector('h2').textContent = 'Profile & Academic Track';
+    pf.className = 'prof-designer';
+    pf.style.flexDirection = '';
+    pf.innerHTML = `
+      <div class="av-uploader">
+        <div id="av-preview">${avatarHtml('', 'Hunter', 'av-lg')}</div>
+        <div class="av-actions">
+          <div class="av-btn-row">
+            <label class="av-upload-btn" for="av-file">Upload Photo</label>
+            <input id="av-file" type="file" accept="image/*" hidden>
+            <button type="button" id="av-remove" hidden>Remove</button>
+          </div>
+          <small id="av-hint">Square cropped &amp; compressed (256×256, max ~100KB).</small>
+        </div>
+      </div>
+      <div class="prof-grid">
+        <div class="prof-field">
+          <label for="dn">Display Name</label>
+          <input id="dn" placeholder="Your name" maxlength="40" required>
+        </div>
+        <div class="prof-field">
+          <label for="un">Username</label>
+          <input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-z0-9_]{3,20}" required>
+        </div>
+        <div class="prof-field">
+          <label for="tr">Study Track</label>
+          <select id="tr">${TRACKS.map(t => `<option value="${t}">${t}</option>`).join('')}</select>
+        </div>
+        <div class="prof-field" id="grp-field">
+          <label for="grp">Group</label>
+          <select id="grp"><option value="">None</option>${GROUPS.map(g => `<option value="${g}">${g}</option>`).join('')}</select>
+        </div>
+        <div class="prof-field" id="yr-field">
+          <label for="tyr">Target Year</label>
+          <select id="tyr"><option value="">Not set</option>${YEARS.map(y => `<option value="${y}">${y}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="prof-field">
+        <label for="bio">Study Goal / Bio</label>
+        <textarea id="bio" maxlength="160" placeholder="e.g., Targeting GPA 5.0 in HSC Science — 4h deep focus daily."></textarea>
+      </div>
+      <div class="prof-preview-row">
+        <span class="track-badge" id="prof-track-badge">HSC</span>
+        <label><input type="checkbox" id="pub" checked> Appear on public leaderboard</label>
+      </div>
+      <div class="row">
+        <button class="go" type="submit">Save Profile</button>
+      </div>
+    `;
+
+    const syncTrackUI = () => {
+      const tr = $('tr').value;
+      const show = needsGroup(tr);
+      $('grp-field').style.display = show ? '' : 'none';
+      $('yr-field').style.display = show ? '' : 'none';
+      const lbl = trackLabel({ track: tr, study_group: $('grp').value, target_year: $('tyr').value });
+      $('prof-track-badge').textContent = lbl || tr;
+    };
+
+    const syncAvatarUI = () => {
+      const url = draftAvatar !== null ? draftAvatar : (profile.avatar_url || localMeta().avatar_url || '');
+      const name = $('dn').value.trim() || profile.display_name || profile.username || 'H';
+      $('av-preview').innerHTML = avatarHtml(url, name, 'av-lg');
+      $('av-remove').hidden = !safeImgUrl(url);
+    };
+
+    $('tr').addEventListener('change', syncTrackUI);
+    $('grp').addEventListener('change', syncTrackUI);
+    $('tyr').addEventListener('change', syncTrackUI);
+    $('dn').addEventListener('input', syncAvatarUI);
+
+    $('av-file').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      $('av-hint').textContent = 'Compressing photo…';
+      try {
+        const dataUrl = await compressAvatar(file);
+        draftAvatar = dataUrl;
+        syncAvatarUI();
+        const kb = Math.round((dataUrl.length * 0.75) / 1024);
+        $('av-hint').textContent = `Ready (${kb} KB). Click Save Profile to apply.`;
+      } catch (err) {
+        $('av-hint').textContent = err.message || 'Image upload failed.';
+        window.ARISE_TOAST(err.message || 'Image upload failed.', true);
+      }
+    });
+
+    $('av-remove').addEventListener('click', () => {
+      draftAvatar = '';
+      syncAvatarUI();
+      $('av-hint').textContent = 'Photo removed. Click Save Profile to apply.';
+    });
+
+    function fillForm(p) {
+      $('dn').value = p.display_name || '';
+      $('un').value = p.username || '';
+      if ([...$('tr').options].some(o => o.value === p.track)) $('tr').value = p.track;
+      $('grp').value = p.study_group || '';
+      $('tyr').value = p.target_year || '';
+      $('bio').value = p.bio || '';
+      $('pub').checked = p.public !== false;
+      syncTrackUI();
+      syncAvatarUI();
+      renderSidebarMe();
+    }
+
+    function renderSidebarMe() {
+      const meEl = document.getElementById('me');
+      if (!meEl) return;
+      const p = window.ARISE_PROFILE.get();
+      const lvEl = document.getElementById('lv');
+      const rnEl = document.getElementById('rankname');
+      const name = p.display_name || (p.username ? '@' + p.username : 'Hunter');
+      const sub = `${rnEl?.textContent || 'Bronze rank'} · Lv ${lvEl?.textContent || 1}`;
+      const badge = trackLabel(p);
+      meEl.innerHTML = `
+        <div class="me-card">
+          ${avatarHtml(p.avatar_url, name)}
+          <div class="me-meta">
+            <b>${esc(name)}</b>
+            <small>${esc(p.username ? '@' + p.username + ' · ' : '')}${esc(sub)}</small>
+            ${badge ? `<span class="track-badge">${esc(badge)}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // Keep sidebar Hunter mini-card refreshed on render()
+    if (typeof window.render === 'function') {
+      const baseR = window.render;
+      window.render = function () {
+        baseR();
+        renderSidebarMe();
+      };
+    }
+
+    // Save Profile handler (Supabase extended cols + safe fallback to setup.profileMeta)
+    pf.onsubmit = async e => {
+      e.preventDefault();
+      const tr = $('tr').value;
+      const grp = needsGroup(tr) ? $('grp').value : '';
+      const yr = needsGroup(tr) ? $('tyr').value : '';
+      const bio = $('bio').value.trim().slice(0, 160);
+      const dn = $('dn').value.trim().slice(0, 40);
+      const un = $('un').value.trim().toLowerCase();
+      const pub = $('pub').checked;
+      const avatar = draftAvatar !== null ? draftAvatar : (profile.avatar_url || localMeta().avatar_url || '');
+
+      const updated = {
+        ...profile,
+        display_name: dn,
+        username: un,
+        track: tr,
+        study_group: grp,
+        target_year: yr,
+        bio,
+        avatar_url: avatar,
+        public: pub
+      };
+
+      // Always keep compact metadata in setup so offline/pre-SQL works seamlessly
+      let fallbackUsed = false;
+      const sb = window.sb;
+      if (sb && profile.user_id) {
+        const extPayload = {
+          user_id: profile.user_id,
+          username: un,
+          display_name: dn,
+          track: tr,
+          study_group: grp,
+          target_year: yr,
+          bio,
+          avatar_url: avatar,
+          public: pub
+        };
+        let { error } = await sb.from('profiles').upsert(extPayload);
+        if (error && (error.code === '42703' || error.code === 'PGRST204' || /column/i.test(error.message || ''))) {
+          // Table not migrated yet — save core columns cleanly
+          fallbackUsed = true;
+          const core = await sb.from('profiles').upsert({
+            user_id: profile.user_id,
+            username: un,
+            display_name: dn,
+            track: tr,
+            public: pub
+          });
+          error = core.error;
+        }
+        if (error) {
+          const msg = error.code === '23505' ? 'That username is already taken.' : error.message;
+          $('pm').textContent = msg;
+          window.ARISE_TOAST(msg, true);
+          return;
+        }
+      }
+
+      // Persist metadata in setup (keep avatar under 55KB inside setup if fallback used)
+      const metaForSetup = {
+        track: tr,
+        study_group: grp,
+        target_year: yr,
+        bio,
+        avatar_url: avatar.length <= 75000 ? avatar : ''
+      };
+      if (typeof editSetup === 'function') {
+        editSetup(c => { c.profileMeta = metaForSetup; });
+      }
+      profile = updated;
+      draftAvatar = null;
+      syncAvatarUI();
+      renderSidebarMe();
+      const okMsg = fallbackUsed
+        ? 'Profile saved! Run profile_upgrade.sql in Supabase to share photo & bio publicly.'
+        : 'Profile saved.';
+      $('pm').textContent = okMsg;
+      window.ARISE_TOAST(fallbackUsed ? 'Profile saved (run SQL for public photo).' : 'Profile saved.');
+      window.dispatchEvent(new CustomEvent('arise:profile-updated', { detail: profile }));
+      if (sb) refreshLeaderboard();
+    };
+
+    // === Leaderboard Track Filter + Avatar Rendering ===
+    const lbf = document.getElementById('lbf');
+    if (lbf && !document.getElementById('lb-track-filter')) {
+      const tf = document.createElement('div');
+      tf.id = 'lb-track-filter';
+      tf.className = 'lb-track-filter';
+      tf.innerHTML = '<button type="button" data-tf="all" class="on">All</button><button type="button" data-tf="mine">My Track</button>';
+      lbf.after(tf);
+      tf.addEventListener('click', e => {
+        const b = e.target.closest('[data-tf]');
+        if (!b) return;
+        lbTrackFilter = b.dataset.tf;
+        tf.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        renderLbEnhanced();
+      });
+    }
+
+    function lbLevel(x) {
+      let L = 1, n = 100;
+      while (x >= n) { x -= n; L++; n += 50; }
+      return L;
+    }
+
+    function getSinceDate() {
+      const activeModeBtn = document.querySelector('#lbf button.go');
+      const m = activeModeBtn ? activeModeBtn.textContent.trim() : 'Week';
+      const d = new Date();
+      if (m === 'All time') return '2000-01-01';
+      if (m !== 'Today') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+      return iso(d);
+    }
+
+    function renderLbEnhanced() {
+      const podium = document.getElementById('podium');
+      const rowsEl = document.getElementById('rows');
+      const standing = document.getElementById('standing');
+      if (!podium || !rowsEl) return;
+
+      const activeModeBtn = document.querySelector('#lbf button.go');
+      const mode = activeModeBtn ? activeModeBtn.textContent.trim() : 'Week';
+      let rows = [...lbCache];
+
+      if (lbTrackFilter === 'mine') {
+        const myTrack = window.ARISE_PROFILE.get().track;
+        if (myTrack) rows = rows.filter(r => (r.track || '') === myTrack);
+      }
+      if (mode === 'My league') {
+        const m = rows.find(r => r.me);
+        rows = m ? rows.filter(r => rank(lbLevel(+r.total_xp)) === rank(lbLevel(+m.total_xp))) : [];
+      }
+
+      const whoBlock = (r, isPod) => {
+        const av = r.me ? (r.avatar_url || window.ARISE_PROFILE.get().avatar_url) : r.avatar_url;
+        const badge = trackLabel(r.me ? { ...r, study_group: r.study_group || profile.study_group, target_year: r.target_year || profile.target_year } : r);
+        const cls = isPod ? 'podium-who' : 'lb-who';
+        return `<div class="${cls}">${avatarHtml(av, r.display_name || r.username, 'av-sm')}<div><b>${esc(r.display_name || r.username)}</b><br><small>@${esc(r.username)}${badge ? ' · ' + esc(badge) : ''}</small></div></div>`;
+      };
+
+      const behind = (list, i) => i > 0 ? `${list[i - 1].xp - list[i].xp + 1} XP to pass #${i} @${esc(list[i - 1].username)}` : 'You are in the lead';
+
+      podium.innerHTML = rows.slice(0, 3).map((r, i) =>
+        `<div style="border-top-color:${['#D4AF37', '#A8B0BC', '#B87333'][i]}"><b class="num">#${i + 1}</b>${whoBlock(r, true)}<div class="num">${r.xp} XP, ${fmt(+r.minutes)}</div><small>${rank(lbLevel(+r.total_xp))}, ${r.streak} day streak</small></div>`
+      ).join('');
+
+      rowsEl.innerHTML = rows.map((r, i) =>
+        `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}${mode === 'Week' && i < 5 ? ' ↑' : ''}</td><td>${whoBlock(r, false)}</td><td>${rank(lbLevel(+r.total_xp))}</td><td>${fmt(+r.minutes)}</td><td>${r.streak}</td><td>${r.xp}</td></tr>`
+      ).join('') || '<tr><td colspan="6">No hunters in this view yet.</td></tr>';
+
+      if (standing) {
+        const i = rows.findIndex(r => r.me);
+        standing.innerHTML = i < 0
+          ? 'Save a profile in Settings to see your standing.'
+          : `Your standing: <b class="num">#${i + 1}</b>. ${behind(rows, i)}.`;
+      }
+      const liveEl = document.getElementById('live');
+      if (liveEl) {
+        const w = lbCache.findIndex(r => r.me);
+        if (w >= 0) {
+          liveEl.innerHTML = `<div class="big">#${w + 1}</div>${behind(lbCache, w)}`;
+        }
+      }
+    }
+
+    async function refreshLeaderboard() {
+      const sb = window.sb;
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.rpc('leaderboard', { since: getSinceDate() });
+        if (error) return;
+        lbCache = Array.isArray(data) ? data : [];
+        renderLbEnhanced();
+      } catch (e) {}
+    }
+
+    window.ARISE_LB_ACTIVE = true;
+    window.ARISE_LB_REFRESH = refreshLeaderboard;
+
+    // Re-sync enhanced leaderboard when switching tabs or filter buttons
+    if (lbf) {
+      lbf.addEventListener('click', () => setTimeout(refreshLeaderboard, 80));
+    }
+    const tabs = document.getElementById('tabs');
+    if (tabs) {
+      tabs.addEventListener('click', e => {
+        if (e.target.textContent?.trim() === 'Leaderboard') setTimeout(refreshLeaderboard, 160);
+      });
+    }
+
+    // Load initial profile from Supabase (or local setup fallback)
+    async function bootProfile() {
+      const meta = localMeta();
+      profile = {
+        ...profile,
+        track: meta.track || 'HSC',
+        study_group: meta.study_group || 'Science',
+        target_year: meta.target_year || '',
+        bio: meta.bio || '',
+        avatar_url: meta.avatar_url || ''
+      };
+      fillForm(profile);
+
+      if (!window.sb || !window.claude) return;
+      try {
+        const u = await window.claude.use('user');
+        const id = await u.id();
+        profile.user_id = id;
+        const { data } = await window.sb.from('profiles').select('*').eq('user_id', id).maybeSingle();
+        if (data) {
+          profile = {
+            ...profile,
+            ...data,
+            study_group: data.study_group || meta.study_group || '',
+            target_year: data.target_year || meta.target_year || '',
+            bio: data.bio || meta.bio || '',
+            avatar_url: data.avatar_url || meta.avatar_url || ''
+          };
+          fillForm(profile);
+          refreshLeaderboard();
+        }
+      } catch (e) {}
+    }
+
+    setTimeout(bootProfile, 50);
+  }
+})();

@@ -22,7 +22,7 @@ const since=m=>{const d=new Date();if(m=='All time')return '2000-01-01';if(m!='T
 const get=async m=>{const{data,error}=await sb.rpc('leaderboard',{since:since(m)});if(error)throw error;return data};
 const who=r=>`${esc(r.display_name)}<br><small>@${esc(r.username)}</small>`;
 const behind=(rows,i)=>i>0?`${rows[i-1].xp-rows[i].xp+1} XP to pass #${i} @${esc(rows[i-1].username)}`:'You are in the lead';
-async function load(){try{
+async function load(){if(window.ARISE_LB_ACTIVE)return window.ARISE_LB_REFRESH?.();try{
  const week=await get('Week'),w=week.findIndex(r=>r.me);
  if(w>=0){$('live').innerHTML=`<div class="big">#${w+1}</div>${behind(week,w)}`;me.innerHTML=`<b>@${esc(week[w].username)}</b><br><small>${rank(lv(+week[w].total_xp))}, level ${lv(+week[w].total_xp)}</small>`}
  let rows=mode=='Week'||mode=='My league'?week:await get(mode);

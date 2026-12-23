@@ -1,0 +1,578 @@
+/* Arise System: Profile Designer, Syllabus Manager, Exams & Auto Study Planner
+   Clean matte dark UI — crisp 1px hairline borders, tabular monospace numbers, zero clutter. */
+
+/* === Avatars & Profile Badges === */
+.av-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #E2E8F0;
+  font: 700 0.78rem 'JetBrains Mono', monospace;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+.av-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.av-circle.av-sm { width: 28px; height: 28px; font-size: 0.68rem; }
+.av-circle.av-lg { width: 76px; height: 76px; font-size: 1.5rem; }
+
+.me-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.me-meta {
+  min-width: 0;
+  flex: 1;
+}
+.me-meta b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  color: #F1F5F9;
+}
+.me-meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  color: #8E98AB;
+}
+.track-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 600 0.68rem 'JetBrains Mono', monospace;
+  letter-spacing: 0.02em;
+  color: #BAE6FD;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.30);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+/* Profile Designer in Settings */
+.prof-designer {
+  display: grid;
+  gap: 14px;
+}
+.av-uploader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(10, 12, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.av-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.av-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.av-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #F1F5F9;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+}
+.av-upload-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.av-upload-btn:active { transform: scale(0.97); }
+.prof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.prof-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.prof-field label, .prof-field > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8E98AB;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.prof-field input, .prof-field select, .prof-field textarea {
+  width: 100%;
+}
+.prof-field textarea {
+  min-height: 62px;
+}
+.prof-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lb-track-filter {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(10, 12, 18, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-left: auto;
+}
+.lb-track-filter button {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  border-radius: 7px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #8E98AB;
+}
+.lb-track-filter button.on {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #fff;
+}
+.lb-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.podium-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+/* === Dashboard Compact Syllabus & Exam Widget === */
+.dash-syl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dash-syl-card {
+  margin-bottom: 0 !important;
+}
+.dday-num {
+  font: 700 1.85rem 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #F1F5F9;
+  line-height: 1.1;
+}
+.dash-next-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.next-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(10, 12, 18, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.next-item-info {
+  flex: 1;
+  min-width: 0;
+}
+.next-item-info b {
+  display: block;
+  font-size: 0.88rem;
+  color: #F1F5F9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-item-info small {
+  display: block;
+  font-size: 0.74rem;
+  color: #8E98AB;
+}
+.study-now-btn {
+  flex: none;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* === Syllabus KPI Bar === */
+.syl-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.syl-kpi {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(10, 12, 18, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.syl-kpi small {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #8E98AB;
+  margin-bottom: 4px;
+}
+.syl-kpi strong {
+  font: 700 1.45rem 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #F1F5F9;
+}
+
+.syl-bar {
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.syl-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #3B82F6;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subject Accordion Cards */
+.subj-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.subj-card {
+  border-radius: 14px;
+  background: rgba(10, 12, 18, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+.subj-card:hover {
+  border-color: rgba(255, 255, 255, 0.17);
+}
+.subj-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: left;
+  border-radius: 0 !important;
+  color: #F1F5F9;
+}
+.subj-head:hover {
+  transform: none !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+.subj-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: none;
+}
+.subj-meta {
+  flex: 1;
+  min-width: 0;
+}
+.subj-meta-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.subj-meta b {
+  font-size: 0.94rem;
+  color: #F1F5F9;
+}
+.subj-pct {
+  font: 600 0.78rem 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #94A3B8;
+}
+.subj-chev {
+  font-size: 0.85rem;
+  color: #8E98AB;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.subj-card.open .subj-chev {
+  transform: rotate(90deg);
+}
+.subj-body {
+  display: none;
+  padding: 0 14px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.subj-card.open .subj-body {
+  display: block;
+}
+.subj-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ch-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.ch-row.is-done {
+  opacity: 0.76;
+}
+.ch-row.is-done .ch-title {
+  text-decoration: line-through;
+  color: #8E98AB;
+}
+.ch-title {
+  flex: 1;
+  min-width: 140px;
+  font-size: 0.88rem;
+  color: #E2E8F0;
+}
+.ch-row select {
+  padding: 4px 6px;
+  font-size: 0.76rem;
+  border-radius: 7px;
+}
+.ch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ch-actions button {
+  padding: 4px 7px;
+  font-size: 0.74rem;
+  border-radius: 7px;
+}
+.bulk-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  display: grid;
+  gap: 8px;
+}
+.bulk-box textarea {
+  min-height: 74px;
+  font-size: 0.84rem;
+}
+
+/* Status & Priority Badges */
+.pace-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font: 600 0.72rem 'JetBrains Mono', monospace;
+  white-space: nowrap;
+}
+.pace-ok { color: #86EFAC; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(74, 222, 128, 0.30); }
+.pace-warn { color: #FDE68A; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.30); }
+.pace-bad { color: #FECACA; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.32); }
+
+.prio-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+}
+.prio-weak { background: #F87171; }
+.prio-normal { background: #60A5FA; }
+.prio-confident { background: #4ADE80; }
+
+/* === Exams & Auto Study Plan === */
+.exam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.exam-card {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(10, 12, 18, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: grid;
+  gap: 6px;
+}
+.exam-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.exam-subj-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.exam-subj-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.plan-roadmap {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.plan-week-head {
+  font: 700 0.74rem 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #8E98AB;
+  margin-top: 8px;
+}
+.plan-day {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(10, 12, 18, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.plan-day.is-today {
+  border-color: rgba(59, 130, 246, 0.50);
+}
+.plan-day.is-buffer {
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.30);
+}
+.plan-day.is-missed {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+.plan-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+}
+.plan-day-head strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  color: #F1F5F9;
+}
+.plan-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.84rem;
+}
+.plan-item:last-child { border-bottom: 0; }
+.plan-item.done span {
+  text-decoration: line-through;
+  color: #8E98AB;
+}
+.plan-item label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.syl-subbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+/* Inline app toast pill for Profile / Syllabus feedback */
+#arise-mini-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translate(-50%, 10px) scale(0.96);
+  z-index: 65;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(14, 17, 26, 0.92);
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  color: #F1F5F9;
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#arise-mini-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+#arise-mini-toast.err {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #FECACA;
+}
+@media(min-width:900px) {
+  #arise-mini-toast { bottom: 26px; }
+}

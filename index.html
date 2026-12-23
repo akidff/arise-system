@@ -202,11 +202,13 @@ const dayHabitTotal=(d,c=setup())=>{const rec=store['d'+d];return isToday(d)?c.h
 const mins=d=>day(d).s.reduce((a,x)=>a+Number(x.min),0);
 const days=()=>Object.keys(store).filter(k=>k!='setup');
 const studied=d=>d.s.reduce((a,x)=>a+Number(x.min),0);
+function chXpOn(dayStr){const m=store.setup?.syllabus?.awardedCh;if(!m||typeof m!='object')return 0;let n=0;for(const id in m)if(m[id]===dayStr)n++;return n*25}
+function chXpAll(){const m=store.setup?.syllabus?.awardedCh;return(m&&typeof m=='object')?Object.keys(m).length*25:0}
 function xpDay(k){const d=store[k];if(!d)return 0;const c=setup(),now=k=='d'+localToday(),g=now?c.goal:d.goal??c.goal,hn=now?c.habits.length:d.hn??c.habits.length;
   const m=studied(d),t=d.k.filter(x=>x.done).length,h=d.h.length,n=d.note?.trim()?1:0;
   const q=d.q||[],off=(now?c.off:d.off)||[],hc=now?c.habits.filter(x=>d.h.includes(x.id)).length:h,all=(off.length<2||hn>0)&&(off.includes('study')||m>=g||q.includes('study'))&&(off.includes('tasks')||d.k.length&&t==d.k.length||q.includes('tasks'))&&hc>=hn;
   return Math.min(m,420)+t*15+h*20+n*20+(all?50:0)}
-function level(){let x=days().reduce((a,k)=>a+xpDay(k),0),L=1,need=100;while(x>=need){x-=need;L++;need+=50}return{L,x,need}}
+function level(){let x=days().reduce((a,k)=>a+xpDay(k),0)+chXpAll(),L=1,need=100;while(x>=need){x-=need;L++;need+=50}return{L,x,need}}
 const RANKS=[[1,'Bronze','🥉'],[5,'Silver','🥈'],[10,'Gold','🥇'],[15,'Platinum','💠'],[20,'Diamond','💎'],[30,'Master','🔮'],[40,'Grandmaster','👑'],[50,'Immortal','🔱']];
 const rankOf=L=>RANKS.filter(r=>L>=r[0]).pop();
 const rank=L=>rankOf(L)[1];
@@ -300,7 +302,7 @@ function render(){
   window.frozen=!freeze;
   const done=v.k.filter(x=>x.done).length,hd=onToday?c.habits.filter(h=>v.h.includes(h.id)).length:v.h.length;
   $('summary').textContent=`${m>=dg?'Goal complete.':fmt(dg-m)+' left.'} Goals ${done}/${v.k.length}, quests ${hd}/${hn}, streak ${streak} day${streak==1?'':'s'}.`;
-  const dxp=xpDay('d'+date);
+  const dxp=xpDay('d'+date)+chXpOn(date);
   if($('dayxp'))$('dayxp').textContent=onToday?`+${dxp} XP today`:`+${dxp} XP earned`;
   game(v,c,m,hd,done);
   if(!document.activeElement?.dataset.target)list('targets',targets(c).map((t,i)=>`<li><input data-target="${i}" value="${esc(t)}" aria-label="Target ${i+1}">${del('target',i)}</li>`),'No target yet. Add one below.');
@@ -490,6 +492,6 @@ mute.onclick=()=>{muted=!muted;try{localStorage.setItem('arise-mute',muted?'1':'
 label();render();
 })();
 </script>
-<link rel="stylesheet" href="pro.css"><script src="pro.js"></script><script src="liquid-glass.js"></script>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="liquid-glass.js"></script>
 </body>
 </html>
