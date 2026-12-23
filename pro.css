@@ -133,7 +133,7 @@ section:hover, .today:hover, .target:hover {
 
 /* Interactive visionOS Pointer-Tracking Specular Sheen */
 section::before, .today::before, .target::before, .podium div::before,
-button.go::before, #now::before, #auth > div::before, #cal-pop::before,
+button.go::before, #now::before, #auth:not(.cg-overlay) > div::before, #cal-pop::before,
 #history-banner::before, #standing::before, #date-pill::before {
   content: "";
   position: absolute;
@@ -152,13 +152,13 @@ button.go::before, #now::before, #auth > div::before, #cal-pop::before,
 
 section:hover::before, .today:hover::before, .target:hover::before,
 .podium div:hover::before, button.go:hover::before, #now:hover::before,
-#auth > div:hover::before, #cal-pop:hover::before,
+#auth:not(.cg-overlay) > div:hover::before, #cal-pop:hover::before,
 #history-banner:hover::before, #standing:hover::before, #date-pill:hover::before {
   opacity: 1;
 }
 
 section > *, .today > *, .target > *, .podium div > *,
-#auth > div > *, #cal-pop > *, #history-banner > *, #standing > *, #date-pill > * {
+#auth:not(.cg-overlay) > div > *, #cal-pop > *, #history-banner > *, #standing > *, #date-pill > * {
   position: relative;
   z-index: 1;
 }
@@ -775,7 +775,7 @@ tr.me {
 #auth::before {
   display: none !important;
 }
-#auth > div {
+#auth:not(.cg-overlay) > div {
   position: relative;
   z-index: 1;
   overflow: hidden;
@@ -1020,7 +1020,7 @@ label:has(#imp):hover {
   #auth .show::before { align-self: center; }
 }
 @media(min-width:800px) {
-  #auth > div { grid-template-columns: 1.05fr 1fr; text-align: left; gap: 40px; padding: 38px 40px; }
+  #auth:not(.cg-overlay) > div { grid-template-columns: 1.05fr 1fr; text-align: left; gap: 40px; padding: 38px 40px; }
   #auth .show { padding-right: 28px; border-right: 1px solid rgba(255, 255, 255, 0.09); }
 }
 
@@ -1250,7 +1250,7 @@ label:has(#imp):hover {
 
 /* Fallback when backdrop-filter is unsupported */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  section, .today, .target, #tabs, #cal-pop, #date-pill, #history-banner, #auth > div, #toast, .syllabus-card {
+  section, .today, .target, #tabs, #cal-pop, #date-pill, #history-banner, #auth:not(.cg-overlay) > div, #toast, .syllabus-card {
     background: rgba(15, 19, 30, 0.94) !important;
   }
 }

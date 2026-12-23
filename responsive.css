@@ -50,7 +50,7 @@ main {
   }
   section:hover::before, .today:hover::before, .target:hover::before,
   .podium div:hover::before, button.go:hover::before, #now:hover::before,
-  #auth > div:hover::before, #cal-pop:hover::before,
+  #auth:not(.cg-overlay) > div:hover::before, #cal-pop:hover::before,
   #history-banner:hover::before, #standing:hover::before, #date-pill:hover::before {
     opacity: 0 !important;
   }
@@ -222,7 +222,7 @@ main {
   }
 
   /* Dial down GPU cost on phones */
-  section, .today, .target, #tabs, #date-pill, #history-banner, #auth > div {
+  section, .today, .target, #tabs, #date-pill, #history-banner, #auth:not(.cg-overlay) > div {
     backdrop-filter: blur(14px) saturate(150%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
   }
@@ -267,7 +267,7 @@ main {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
   }
-  #auth > div {
+  #auth:not(.cg-overlay) > div {
     padding: 24px 18px !important;
     border-radius: 22px !important;
     gap: 20px !important;
