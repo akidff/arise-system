@@ -1,0 +1,379 @@
+/* Arise System: Complete Responsive & iOS Safari / Android Native-Feel Layer
+   Desktop (>= 1024px) | Tablet & Phone (< 1024px) | Mobile Safari (<= 767px) */
+
+/* === 1. Global iOS Safari & Touch Safety === */
+html, body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, a, label, summary, [role="button"], input[type="checkbox"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Safe-area aware main shell */
+main {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+}
+
+#auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px)) !important;
+}
+
+#boot-splash {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+#toast {
+  top: max(18%, env(safe-area-inset-top, 18px));
+  max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+
+/* === 2. Prevent Sticky Touch Hover States === */
+@media (hover: none) and (pointer: coarse) {
+  section:hover, .today:hover, .target:hover, .podium div:hover, tbody tr:hover, button:hover:not(:disabled) {
+    transform: none !important;
+    translate: none !important;
+  }
+  section:hover::before, .today:hover::before, .target:hover::before,
+  .podium div:hover::before, button.go:hover::before, #now:hover::before,
+  #auth > div:hover::before, #cal-pop:hover::before,
+  #history-banner:hover::before, #standing:hover::before, #date-pill:hover::before {
+    opacity: 0 !important;
+  }
+}
+
+/* === 3. PC Desktop (>= 1024px) — Fixed 240px Left Sidebar === */
+@media (min-width: 1024px) {
+  body {
+    padding-left: 248px !important;
+    padding-bottom: 24px !important;
+  }
+  #tabs {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: 240px !important;
+    flex-direction: column !important;
+    padding: max(16px, env(safe-area-inset-top, 16px)) 12px max(16px, env(safe-area-inset-bottom, 16px)) !important;
+    border-right: 1px solid var(--edge) !important;
+    border-top: 0 !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #brand, #me { display: block !important; }
+  #mobile-more-btn { display: none !important; }
+  #tabs button.mobile-more-item { display: block !important; }
+  #mobile-more-sheet { display: none !important; }
+}
+
+/* === 4. Phone & Tablet (< 1024px) — Floating Apple Glass Bottom Tab Bar === */
+@media (max-width: 1023px) {
+  body {
+    padding-left: 0 !important;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #tabs {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    flex-direction: row !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 8px max(8px, env(safe-area-inset-right, 8px)) max(8px, env(safe-area-inset-bottom, 8px)) max(8px, env(safe-area-inset-left, 8px)) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-right: 0 !important;
+    overflow: hidden !important;
+    z-index: 30 !important;
+  }
+  #brand, #me { display: none !important; }
+  #tabs button.mobile-more-item { display: none !important; }
+  #tabs button, #mobile-more-btn {
+    flex: 1 1 0 !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 6px 4px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border-radius: 12px !important;
+  }
+  #tabs button[data-short-label] {
+    font-size: 0 !important;
+  }
+  #tabs button[data-short-label]::after {
+    content: attr(data-short-label);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  #mobile-more-btn {
+    position: relative;
+    z-index: 2;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--soft) !important;
+  }
+  #mobile-more-btn.active {
+    color: #fff !important;
+  }
+  #arise-mini-toast {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* Mobile "More" Bottom Sheet Drawer */
+#mobile-more-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 10, 22, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+#mobile-more-sheet.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.more-sheet-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 14px 16px max(22px, env(safe-area-inset-bottom, 22px));
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(14, 20, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 -18px 46px rgba(0, 0, 0, 0.55);
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
+  gap: 8px;
+}
+#mobile-more-sheet.open .more-sheet-card {
+  transform: translateY(0);
+}
+.more-sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 auto 6px;
+}
+.more-sheet-card h3 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+  color: var(--soft);
+  text-align: center;
+}
+.more-sheet-card button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.more-sheet-card button.go {
+  background: linear-gradient(135deg, rgba(29, 99, 237, 0.85), rgba(59, 130, 246, 0.80)) !important;
+  color: #fff !important;
+}
+
+/* === 5. Mobile Phone Specific (<= 767px) — iOS Auto-Zoom Fix & 60fps Perf === */
+@media (max-width: 767px) {
+  /* Critical: Stop iPhone Safari auto-zoom when tapping any form field */
+  input:not([type="checkbox"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+
+  /* Dial down GPU cost on phones */
+  section, .today, .target, #tabs, #date-pill, #history-banner, #auth > div {
+    backdrop-filter: blur(14px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  }
+  .silk-w3 {
+    display: none !important;
+  }
+
+  /* Responsive Hero Timer Ring */
+  .timer-hero {
+    width: clamp(200px, 60vw, 260px) !important;
+    height: clamp(200px, 60vw, 260px) !important;
+  }
+  #timer.timer-studio {
+    padding: 20px 14px !important;
+    gap: 16px !important;
+  }
+  .timer-row-modes #modes {
+    flex-wrap: wrap !important;
+    border-radius: 16px !important;
+    max-width: 100%;
+  }
+  .timer-row-modes #modes button {
+    min-height: 40px;
+    padding: 6px 11px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* Full-width comfortable syllabus & chapter touch targets */
+  .subj-head { min-height: 56px; }
+  .ch-row { gap: 8px; padding: 10px; }
+  .ch-title { min-width: 100%; }
+  .ch-row select { flex: 1 1 130px; min-height: 40px; }
+  .syl-subbar { gap: 6px; }
+  #syl-group-seg { width: 100%; }
+  #syl-group-seg button { font-size: 0.82rem; padding: 8px 8px; min-height: 40px; }
+
+  /* Bento & Grid single-column clean stack */
+  .bento, .grid {
+    grid-template-columns: 1fr !important;
+  }
+  .stats, #stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  #auth > div {
+    padding: 24px 18px !important;
+    border-radius: 22px !important;
+    gap: 20px !important;
+  }
+  #auth .show img {
+    width: 180px !important;
+  }
+  .oauth-row {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* === 6. Compact Phone (<= 640px) — Bottom-Sheet Calendar, Modals & Card Leaderboard === */
+@media (max-width: 640px) {
+  /* Calendar Popover opens cleanly as centered bottom-sheet style card */
+  #cal-pop {
+    position: fixed !important;
+    top: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    border-radius: 24px !important;
+    transform-origin: bottom center !important;
+    z-index: 62 !important;
+    transform: translateY(16px) scale(0.97) !important;
+  }
+  #cal-pop.open {
+    transform: translateY(0) scale(1) !important;
+  }
+
+  /* Modals render as smooth iOS bottom sheets */
+  #syl-confirm-modal, #arise-auth-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .syl-modal-card {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 22px 18px max(24px, env(safe-area-inset-bottom, 24px)) !important;
+    border-bottom: 0 !important;
+  }
+
+  /* Leaderboard compact card-row layout (zero cramped sideways table scroll) */
+  .podium {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .tbl {
+    overflow-x: visible !important;
+  }
+  .tbl table, .tbl thead, .tbl tbody, .tbl tr, .tbl td {
+    display: block;
+    width: 100%;
+    white-space: normal !important;
+  }
+  .tbl thead { display: none; }
+  .tbl tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "rank who xp"
+      "rank tier xp";
+    align-items: center;
+    gap: 2px 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: rgba(10, 12, 18, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .tbl tbody tr.me {
+    border-color: rgba(96, 165, 250, 0.45);
+    background: rgba(59, 130, 246, 0.14);
+  }
+  .tbl td {
+    padding: 0 !important;
+    border: 0 !important;
+    width: auto !important;
+  }
+  .tbl td:nth-child(1) { grid-area: rank; font: 700 0.92rem 'JetBrains Mono', monospace; color: #94A3B8; min-width: 26px; }
+  .tbl td:nth-child(2) { grid-area: who; min-width: 0; }
+  .tbl td:nth-child(3) { grid-area: tier; font-size: 0.74rem; color: #94A3B8; }
+  .tbl td:nth-child(4), .tbl td:nth-child(5) { display: none; }
+  .tbl td:nth-child(6) { grid-area: xp; font: 700 0.9rem 'JetBrains Mono', monospace; color: #BAE6FD; text-align: right; white-space: nowrap !important; }
+  .lb-track-filter { margin-left: 0 !important; }
+}
+
+/* Narrow phones (<= 380px) */
+@media (max-width: 380px) {
+  #date-pill #date-trigger {
+    padding: 6px 10px !important;
+    font-size: 0.84rem !important;
+  }
+  .auth-btn, #auth form button, .oauth-btn {
+    width: 100% !important;
+  }
+  #tabs button, #mobile-more-btn {
+    font-size: 0.72rem !important;
+    padding: 6px 2px !important;
+  }
+  #tabs button[data-short-label]::after {
+    font-size: 0.72rem !important;
+  }
+}

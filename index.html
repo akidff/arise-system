@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arise System</title>
 <meta name="description" content="A free study tracker that turns study time into XP, ranks and daily quests.">
-<meta name="theme-color" content="#071022"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="preload" as="image" href="wordmark.png">
+<meta name="theme-color" content="#071022">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arise System">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="preload" as="image" href="wordmark.png">
 <style id="boot-css">
   html{background:#071022}
   html.auth-loading main,html.auth-loading #tabs,html.auth-loading #auth{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
@@ -541,6 +546,6 @@ mute.onclick=()=>{muted=!muted;try{localStorage.setItem('arise-mute',muted?'1':'
 label();render();
 })();
 </script>
-<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><link rel="stylesheet" href="responsive.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script><script src="mobile-nav.js"></script>
 </body>
 </html>
