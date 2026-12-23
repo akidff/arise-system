@@ -740,3 +740,87 @@ body.timer-active .timer-ring .tr-arc {
   }
   #tp-custom-wrap { max-width: 440px; }
 }
+
+/* === Dual Group Liquid Glass Segmented Selector (Science / Commerce) === */
+#syl-group-seg {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(7, 16, 34, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+#syl-group-seg button {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  padding: 7px 14px;
+  font-family: 'Hind Siliguri', 'Inter', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #96A9C6;
+  white-space: nowrap;
+}
+#syl-group-seg button.seg-on {
+  color: #fff !important;
+}
+#syl-group-seg .seg-indicator {
+  border-radius: 999px !important;
+}
+
+/* === Frosted Liquid Glass Confirm Modal === */
+#syl-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 10, 22, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+#syl-confirm-modal.open {
+  opacity: 1;
+}
+.syl-modal-card {
+  width: min(440px, 100%);
+  padding: 22px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)), rgba(14, 20, 34, 0.82);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 28px 70px rgba(0, 0, 0, 0.62);
+  transform: scale(0.94) translateY(8px);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: 'Hind Siliguri', 'Inter', sans-serif;
+}
+#syl-confirm-modal.open .syl-modal-card {
+  transform: scale(1) translateY(0);
+}
+.syl-modal-card h3 {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  color: #F1F5F9;
+}
+.syl-modal-card p {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #CBD5E1;
+}
+.syl-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

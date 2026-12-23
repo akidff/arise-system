@@ -60,6 +60,7 @@
   const tabsCtrl = attachSlidingPill(document.getElementById('tabs'), 'button', 'button.go', 'tab-indicator');
   const lbfCtrl = attachSlidingPill(document.getElementById('lbf'), 'button', 'button.go', 'seg-indicator');
   const modesCtrl = attachSlidingPill(document.getElementById('modes'), 'button', 'button.go', 'seg-indicator');
+  const sylGrpCtrl = attachSlidingPill(document.getElementById('syl-group-seg'), 'button', 'button.seg-on', 'seg-indicator');
 
   // Theme buttons don't set .go by default — track saved theme cleanly
   const themesEl = document.getElementById('themes');
@@ -165,6 +166,7 @@
         animateVisibleCards();
         lbfCtrl && lbfCtrl.update();
         modesCtrl && modesCtrl.update();
+        sylGrpCtrl && sylGrpCtrl.update();
         tabsCtrl && tabsCtrl.update();
       });
     });
@@ -289,6 +291,7 @@
     tabsCtrl && tabsCtrl.update();
     lbfCtrl && lbfCtrl.update();
     modesCtrl && modesCtrl.update();
+    sylGrpCtrl && sylGrpCtrl.update();
     authSegCtrl && authSegCtrl.update();
   };
   requestAnimationFrame(() => {

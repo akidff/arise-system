@@ -156,17 +156,166 @@
     ]]
   ];
 
+  // Common Compulsory Subjects (shared by both Science & Commerce)
+  const HSC_COMMON_BN = [
+    ['তথ্য ও যোগাযোগ প্রযুক্তি', [
+      'অধ্যায় ১: বিশ্ব ও বাংলাদেশ প্রেক্ষিত',
+      'অধ্যায় ২: কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং',
+      'অধ্যায় ৩: সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস',
+      'অধ্যায় ৪: ওয়েব ডিজাইন পরিচিতি এবং HTML',
+      'অধ্যায় ৫: প্রোগ্রামিং ভাষা',
+      'অধ্যায় ৬: ডেটাবেজ ম্যানেজমেন্ট সিস্টেম'
+    ]],
+    ['বাংলা ১ম পত্র', [
+      'গদ্য',
+      'পদ্য',
+      'উপন্যাস (লালসালু)',
+      'নাটক (সিরাজউদ্দৌলা)'
+    ]],
+    ['বাংলা ২য় পত্র', [
+      'বাংলা উচ্চারণের নিয়ম',
+      'বাংলা বানানের নিয়ম',
+      'বাংলা ভাষার ব্যাকরণিক শব্দশ্রেণি',
+      'সমাস ও উপসর্গ',
+      'বাক্যতত্ত্ব',
+      'বাংলা ভাষার অপপ্রয়োগ ও শুদ্ধ প্রয়োগ',
+      'পারিভাষিক শব্দ ও অনুবাদ',
+      'দিনলিপি ও প্রতিবেদন',
+      'বৈদ্যুতিন চিঠি ও আবেদনপত্র',
+      'সারাংশ ও ভাব-সম্প্রসারণ',
+      'সংলাপ ও খুদে গল্প',
+      'প্রবন্ধ রচনা'
+    ]],
+    ['ইংরেজি ১ম পত্র', [
+      'Seen Passages (Units 1–12)',
+      'Unseen & Information Transfer',
+      'Flow Chart & Summary',
+      'Cloze Test (With & Without Clues)',
+      'Rearranging',
+      'Writing Part (Paragraph, Story, Graph/Chart, Informal Letter)'
+    ]],
+    ['ইংরেজি ২য় পত্র', [
+      'Preposition',
+      'Special Uses of Words/Phrases',
+      'Completing Sentences',
+      'Right Form of Verbs',
+      'Narrative Style',
+      'Modifiers',
+      'Sentence Connectors',
+      'Synonym & Antonym',
+      'Punctuation',
+      'Formal Letter / Email',
+      'Paragraph Writing'
+    ]]
+  ];
+
+  // Complete Official Bangladesh NCTB HSC ব্যবসায় শিক্ষা (Commerce) Syllabus (Bengali)
+  const HSC_COMMERCE_BN = [
+    ['হিসাববিজ্ঞান ১ম পত্র', [
+      'অধ্যায় ১: হিসাববিজ্ঞান পরিচিতি',
+      'অধ্যায় ২: হিসাবের বইসমূহ',
+      'অধ্যায় ৩: ব্যাংক সমন্বয় বিবরণী',
+      'অধ্যায় ৪: রেওয়ামিল',
+      'অধ্যায় ৫: হিসাববিজ্ঞানের নীতিমালা',
+      'অধ্যায় ৬: প্রাপ্য হিসাবসমূহের হিসাবরক্ষণ',
+      'অধ্যায় ৭: কার্যপত্র',
+      'অধ্যায় ৮: দৃশ্যমান ও অদৃশ্যমান সম্পদের হিসাবরক্ষণ',
+      'অধ্যায় ৯: আর্থিক বিবরণী',
+      'অধ্যায় ১০: একতরফা দাখিলা পদ্ধতি'
+    ]],
+    ['হিসাববিজ্ঞান ২য় পত্র', [
+      'অধ্যায় ১: অব্যবসায়ী প্রতিষ্ঠানের হিসাব',
+      'অধ্যায় ২: অংশীদারি ব্যবসায়ের হিসাব',
+      'অধ্যায় ৩: নগদ প্রবাহ বিবরণী',
+      'অধ্যায় ৪: যৌথমূলধনী কোম্পানির মূলধন',
+      'অধ্যায় ৫: যৌথমূলধনী কোম্পানির আর্থিক বিবরণী',
+      'অধ্যায় ৬: আর্থিক বিবরণী বিশ্লেষণ',
+      'অধ্যায় ৭: উৎপাদন ব্যয় হিসাব',
+      'অধ্যায় ৮: মজুদ পণ্যের হিসাবরক্ষণ পদ্ধতি',
+      'অধ্যায় ৯: ব্যয় ও ব্যয়ের শ্রেণিবিভাগ',
+      'অধ্যায় ১০: ব্যবস্থাপনা হিসাববিজ্ঞান পরিচিতি'
+    ]],
+    ['ব্যবসায় সংগঠন ও ব্যবস্থাপনা ১ম পত্র', [
+      'অধ্যায় ১: ব্যবসায়ের মৌলিক ধারণা',
+      'অধ্যায় ২: ব্যবসায় পরিবেশ',
+      'অধ্যায় ৩: একমালিকানা ব্যবসায়',
+      'অধ্যায় ৪: অংশীদারি ব্যবসায়',
+      'অধ্যায় ৫: যৌথ মূলধনী ব্যবসায়',
+      'অধ্যায় ৬: সমবায় সমিতি',
+      'অধ্যায় ৭: রাষ্ট্রীয় ব্যবসায়',
+      'অধ্যায় ৮: ব্যবসায়ের আইনগত দিক',
+      'অধ্যায় ৯: ব্যবসায়ে সহায়ক সেবা',
+      'অধ্যায় ১০: ব্যবসায় উদ্যোগ',
+      'অধ্যায় ১১: ব্যবসায়ে তথ্য ও যোগাযোগ প্রযুক্তি',
+      'অধ্যায় ১২: ব্যবসায়ের নৈতিকতা ও সামাজিক দায়বদ্ধতা'
+    ]],
+    ['ব্যবসায় সংগঠন ও ব্যবস্থাপনা ২য় পত্র', [
+      'অধ্যায় ১: ব্যবস্থাপনার ধারণা',
+      'অধ্যায় ২: ব্যবস্থাপনার নীতি',
+      'অধ্যায় ৩: পরিকল্পনা প্রণয়ন ও সিদ্ধান্ত গ্রহণ',
+      'অধ্যায় ৪: সংগঠিতকরণ',
+      'অধ্যায় ৫: কর্মীসংস্থান',
+      'অধ্যায় ৬: নেতৃত্ব',
+      'অধ্যায় ৭: প্রেষণা',
+      'অধ্যায় ৮: যোগাযোগ',
+      'অধ্যায় ৯: সমন্বয়সাধন',
+      'অধ্যায় ১০: নিয়ন্ত্রণ'
+    ]],
+    ['ফিন্যান্স, ব্যাংকিং ও বিমা ১ম পত্র', [
+      'অধ্যায় ১: অর্থায়নের সূচনা',
+      'অধ্যায় ২: আর্থিক বাজারের আইনগত দিকসমূহ',
+      'অধ্যায় ৩: অর্থের সময়মূল্য',
+      'অধ্যায় ৪: আর্থিক বিশ্লেষণ',
+      'অধ্যায় ৫: স্বল্প ও মধ্যমেয়াদি অর্থায়ন',
+      'অধ্যায় ৬: দীর্ঘমেয়াদি অর্থায়ন',
+      'অধ্যায় ৭: মূলধন ব্যয়',
+      'অধ্যায় ৮: মূলধন বাজেটিং ও বিনিয়োগ সিদ্ধান্ত',
+      'অধ্যায় ৯: ঝুঁকি ও মুনাফার হার'
+    ]],
+    ['ফিন্যান্স, ব্যাংকিং ও বিমা ২য় পত্র', [
+      'অধ্যায় ১: ব্যাংক ব্যবস্থার প্রাথমিক ধারণা',
+      'অধ্যায় ২: কেন্দ্রীয় ব্যাংক',
+      'অধ্যায় ৩: বাণিজ্যিক ব্যাংক',
+      'অধ্যায় ৪: ব্যাংক হিসাব',
+      'অধ্যায় ৫: হস্তান্তরযোগ্য ঋণের দলিল',
+      'অধ্যায় ৬: চেক, বিনিময় বিল ও অঙ্গীকারপত্র',
+      'অধ্যায় ৭: ব্যাংক তহবিলের উৎস ও ব্যবহার',
+      'অধ্যায় ৮: বৈদেশিক বিনিময় ও বৈদেশিক মুদ্রা',
+      'অধ্যায় ৯: ইলেকট্রনিক ও আধুনিক ব্যাংকিং',
+      'অধ্যায় ১০: বিমা সম্পর্কে মৌলিক ধারণা',
+      'অধ্যায় ১১: জীবন বিমা'
+    ]],
+    ['উৎপাদন ব্যবস্থাপনা ও বিপণন ১ম পত্র', [
+      'অধ্যায় ১: উৎপাদন',
+      'অধ্যায় ২: উৎপাদনের উপকরণ',
+      'অধ্যায় ৩: উৎপাদনের মাত্রা',
+      'অধ্যায় ৪: সামষ্টিক পর্যায় উৎপাদন',
+      'অধ্যায় ৫: উৎপাদন ব্যবস্থাপনা',
+      'অধ্যায় ৬: পণ্য ডিজাইন',
+      'অধ্যায় ৭: মান ব্যবস্থাপনা',
+      'অধ্যায় ৮: উৎপাদন ক্ষমতা',
+      'অধ্যায় ৯: ব্যবসায় অবস্থান',
+      'অধ্যায় ১০: লে-আউট বা বিন্যাস'
+    ]],
+    ['উৎপাদন ব্যবস্থাপনা ও বিপণন ২য় পত্র', [
+      'অধ্যায় ১: বিপণন পরিচিতি',
+      'অধ্যায় ২: বিপণন পরিবেশ',
+      'অধ্যায় ৩: বিপণন কার্যাবলি',
+      'অধ্যায় ৪: বাজার বিভক্তিকরণ ও বিপণন মিশ্রণ',
+      'অধ্যায় ৫: পণ্য ও পণ্যের মূল্য নির্ধারণ',
+      'অধ্যায় ৬: পণ্য বণ্টন প্রণালি',
+      'অধ্যায় ৭: পাইকারি ব্যবসা ও খুচরা ব্যবসা',
+      'অধ্যায় ৮: বিক্রয় প্রসার ও বিজ্ঞাপন',
+      'অধ্যায় ৯: ব্যক্তিক বিক্রয় ও বিক্রয়িকতা',
+      'অধ্যায় ১০: বিপণনের সমসাময়িক বিষয়াবলি'
+    ]],
+    ...HSC_COMMON_BN
+  ];
+
   // Starter templates tailored to Study Track + Group
   const STARTERS = {
     'HSC:Science': HSC_SCIENCE_BN,
-    'HSC:Business Studies': [
-      ['হিসাববিজ্ঞান ১ম পত্র', ['হিসাববিজ্ঞান পরিচিতি', 'হিসাবের বইসমূহ', 'ব্যাংক সমন্বয় বিবরণী', 'রেওয়ামিল', 'আর্থিক বিবরণী']],
-      ['হিসাববিজ্ঞান ২য় পত্র', ['অব্যবসায়ী প্রতিষ্ঠানের হিসাব', 'অংশীদারি ব্যবসায়', 'যৌথ মূলধনী কোম্পানি', 'আর্থিক বিবরণী বিশ্লেষণ']],
-      ['ফিন্যান্স, ব্যাংকিং ও বিমা', ['অর্থায়নের সূচনা', 'অর্থের সময়মূল্য', 'মূলধন বাজেটিং', 'ঝুঁকি ও মুনাফার হার', 'ব্যাংকিং ব্যবস্থা']],
-      ['ব্যবসায় সংগঠন ও ব্যবস্থাপনা', ['ব্যবসায়ের মৌলিক ধারণা', 'ব্যবস্থাপনা ও পরিকল্পনা', 'সংগঠন ও কর্মীসংস্থান', 'নেতৃত্ব ও প্রেষণা']],
-      ['অর্থনীতি', ['মৌলিক অর্থনৈতিক সমস্যা', 'চাহিদা ও যোগান', 'বাজার', 'জাতীয় আয়', 'মুদ্রানীতি']],
-      HSC_SCIENCE_BN[8], HSC_SCIENCE_BN[9], HSC_SCIENCE_BN[10], HSC_SCIENCE_BN[11], HSC_SCIENCE_BN[12]
-    ],
+    'HSC:Business Studies': HSC_COMMERCE_BN,
     'HSC:Humanities': [
       ['ইতিহাস', ['প্রাচীন বাংলা', 'মুঘল শাসনামল', 'ভাষা আন্দোলন', 'মুক্তিযুদ্ধ ১৯৭১']],
       ['পৌরনীতি ও সুশাসন', ['পৌরনীতি পরিচিতি', 'সুশাসন', 'সংবিধান', 'জনমত ও রাজনৈতিক সংস্কৃতি']],
@@ -248,8 +397,14 @@
   // Public helper for Focus Timer Bengali Subject/Chapter dropdowns
   window.ARISE_SYLLABUS = {
     getSubjects: () => getSyl().subjects,
-    getHscBn: () => HSC_SCIENCE_BN
+    getHscBn: () => selectedGroup === 'commerce' ? HSC_COMMERCE_BN : HSC_SCIENCE_BN,
+    getGroup: () => selectedGroup
   };
+
+  let selectedGroup = (() => {
+    const g = window.ARISE_PROFILE?.get()?.study_group || store.setup?.profileMeta?.study_group || '';
+    return g === 'Business Studies' ? 'commerce' : 'science';
+  })();
 
   const openSubjects = new Set();
   const bulkOpen = new Set();
@@ -479,22 +634,23 @@
     toast(`${missed.length}টি মিসড অধ্যায় সামনে সরানো হয়েছে।`);
   }
 
-  function loadFullHscBn(replaceAll) {
+  function loadGroupSyllabus(groupKey, replaceAll) {
+    const template = groupKey === 'commerce' ? HSC_COMMERCE_BN : HSC_SCIENCE_BN;
+    const label = groupKey === 'commerce' ? 'HSC ব্যবসায় শিক্ষা (Commerce)' : 'HSC বিজ্ঞান (Science)';
     let added = 0;
     updateSetup(c => {
       if (!c.syllabus) c.syllabus = { subjects: [], awardedCh: {} };
       if (replaceAll) {
-        c.syllabus.subjects = HSC_SCIENCE_BN.map(([name, chs], idx) => ({
+        c.syllabus.subjects = template.map(([name, chs], idx) => ({
           id: uid(),
           name,
           color: PALETTE[idx % PALETTE.length],
           chapters: chs.map(t => ({ id: uid(), title: t, status: 'not_started', prio: 'normal' }))
         }));
-        added = HSC_SCIENCE_BN.length;
+        // Clear old plan referencing deleted subject/chapter IDs safely
+        c.plan = null;
+        added = template.length;
       } else {
-        const p = window.ARISE_PROFILE?.get() || { track: 'HSC', study_group: 'Science' };
-        const key1 = `${p.track}:${p.study_group || 'Science'}`;
-        const template = STARTERS[key1] || STARTERS[p.track] || HSC_SCIENCE_BN;
         const existing = new Set((c.syllabus.subjects || []).map(s => s.name.toLowerCase()));
         template.forEach(([name, chs], idx) => {
           if (existing.has(name.toLowerCase())) return;
@@ -510,9 +666,47 @@
     });
     window.ARISE_REFRESH_TIMER_PICKER?.();
     toast(replaceAll
-      ? `সম্পূর্ণ NCTB HSC বিজ্ঞান সিলেবাস (${added}টি বিষয়) লোড হয়েছে!`
-      : (added ? `${added}টি নতুন বিষয় লোড হয়েছে।` : 'সব স্টার্টার বিষয় আগেই লোড করা আছে।'));
+      ? `সম্পূর্ণ ${label} বাংলা সিলেবাস (${added}টি বিষয়) লোড হয়েছে!`
+      : (added ? `${added}টি নতুন বিষয় লোড হয়েছে।` : 'সব বিষয় আগেই লোড করা আছে।'));
   }
+
+  function showReplaceConfirm(groupKey) {
+    const label = groupKey === 'commerce' ? 'ব্যবসায় শিক্ষা (Commerce)' : 'বিজ্ঞান (Science)';
+    const existing = document.getElementById('syl-confirm-modal');
+    if (existing) existing.remove();
+    const modal = document.createElement('div');
+    modal.id = 'syl-confirm-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = `
+      <div class="syl-modal-card">
+        <h3>সিলেবাস পরিবর্তন নিশ্চিত করো</h3>
+        <p>বর্তমান সিলেবাস পরিবর্তন করে সম্পূর্ণ <b>HSC ${esc(label)}</b> বাংলা সিলেবাস (১৩টি বিষয়) লোড করবে? আগের অধ্যায়ের টিক/প্রোগ্রেস রিসেট হবে, তবে তোমার অর্জিত <b>XP নিরাপদ থাকবে</b>।</p>
+        <div class="syl-modal-actions">
+          <button type="button" id="syl-cf-cancel">বাতিল</button>
+          <button type="button" class="go" id="syl-cf-ok">হ্যাঁ, লোড করো</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    requestAnimationFrame(() => modal.classList.add('open'));
+    const close = () => {
+      modal.classList.remove('open');
+      setTimeout(() => modal.remove(), 220);
+    };
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    modal.querySelector('#syl-cf-cancel').onclick = close;
+    modal.querySelector('#syl-cf-ok').onclick = () => {
+      close();
+      loadGroupSyllabus(groupKey, true);
+    };
+    const onEsc = e => {
+      if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onEsc); }
+    };
+    document.addEventListener('keydown', onEsc);
+  }
+
+  const loadFullHscBn = replaceAll => loadGroupSyllabus(selectedGroup, replaceAll);
 
   const app = document.getElementById('app');
   const tabs = document.getElementById('tabs');
@@ -534,10 +728,14 @@
     <section>
       <div class="syl-subbar" style="justify-content:space-between">
         <h2>সিলেবাস ও অগ্রগতি (Syllabus)</h2>
-        <div class="row" style="margin:0">
-          <button type="button" id="syl-starter">Load Starter Subjects</button>
-          <button type="button" class="go" id="syl-reset-hsc">রিসেট / সম্পূর্ণ HSC সিলেবাস লোড করুন</button>
+        <div id="syl-group-seg" role="tablist" aria-label="HSC Group">
+          <button type="button" role="tab" data-syl-grp="science" class="${selectedGroup === 'science' ? 'seg-on' : ''}" aria-selected="${selectedGroup === 'science'}">বিজ্ঞান (Science)</button>
+          <button type="button" role="tab" data-syl-grp="commerce" class="${selectedGroup === 'commerce' ? 'seg-on' : ''}" aria-selected="${selectedGroup === 'commerce'}">ব্যবসায় শিক্ষা (Commerce)</button>
         </div>
+      </div>
+      <div class="syl-subbar" style="justify-content:flex-end;margin-top:-4px">
+        <button type="button" id="syl-starter">মিসিং বিষয় যোগ করো</button>
+        <button type="button" class="go" id="syl-reset-hsc">রিসেট / সম্পূর্ণ HSC সিলেবাস লোড করুন</button>
       </div>
       <div class="syl-kpis" id="syl-kpis"></div>
       <form id="syl-add-subj" class="row" style="margin-top:8px">
@@ -597,11 +795,32 @@
     if (e.target !== sylTab && e.target.closest('button')) sylTab.classList.remove('go');
   });
 
+  const grpSeg = document.getElementById('syl-group-seg');
+  const setGroupUI = g => {
+    selectedGroup = g === 'commerce' ? 'commerce' : 'science';
+    grpSeg.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.sylGrp === selectedGroup;
+      b.classList.toggle('seg-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    window.ARISE_REFRESH_TIMER_PICKER?.();
+    renderSyllabus();
+  };
+  grpSeg.addEventListener('click', e => {
+    const b = e.target.closest('[data-syl-grp]');
+    if (!b) return;
+    setGroupUI(b.dataset.sylGrp);
+  });
+  window.addEventListener('arise:profile-updated', e => {
+    const g = e.detail?.study_group;
+    if (g === 'Business Studies') setGroupUI('commerce');
+    else if (g === 'Science') setGroupUI('science');
+  });
+
   document.getElementById('syl-starter').onclick = () => loadFullHscBn(false);
   document.getElementById('syl-reset-hsc').onclick = () => {
-    const hasExisting = getSyl().subjects.length > 0;
-    if (hasExisting && !confirm('বর্তমান সিলেবাস পরিবর্তন করে সম্পূর্ণ অফিসিয়াল NCTB HSC বিজ্ঞান বাংলা সিলেবাস (১৩টি বিষয়) লোড করবে? তোমার অর্জিত XP নিরাপদ থাকবে।')) return;
-    loadFullHscBn(true);
+    if (getSyl().subjects.length > 0) showReplaceConfirm(selectedGroup);
+    else loadGroupSyllabus(selectedGroup, true);
   };
 
   document.getElementById('syl-add-subj').onsubmit = e => {
@@ -702,7 +921,14 @@
     const delEx = e.target.closest('[data-del-exam]');
     if (delEx) {
       const id = delEx.dataset.delExam;
-      updateSetup(c => { c.exams = (c.exams || []).filter(x => x.id !== id); });
+      updateSetup(c => {
+        c.exams = (c.exams || []).filter(x => x.id !== id);
+        // Immediately clear plan linked to deleted exam, legacy plans without examId, or when no exams remain
+        if (c.plan && (!c.plan.examId || c.plan.examId === id || c.exams.length === 0)) {
+          c.plan = null;
+        }
+      });
+      toast('পরীক্ষা ও সংশ্লিষ্ট স্টাডি প্ল্যান মুছে ফেলা হয়েছে।');
       return;
     }
     if (e.target.closest('[data-go-syl]')) sylTab.click();
@@ -935,8 +1161,14 @@
     const plan = getPlan();
     const metaEl = document.getElementById('plan-meta');
     const mapEl = document.getElementById('plan-roadmap');
-    if (!plan?.days?.length) {
-      metaEl.textContent = 'একটি পরীক্ষা যোগ করে Generate / Refresh Plan ক্লিক করলে শেষ ১৫–২০% দিন রিভিশন ও মক টেস্ট বাফার রেখে ব্যালেন্সড স্টাডি প্ল্যান তৈরি হবে।';
+    const validPlan = plan?.days?.length && exams.length > 0 && (!plan.examId || exams.some(ex => ex.id === plan.examId));
+    if (!validPlan) {
+      if (plan && store.setup && (exams.length === 0 || (plan.examId && !exams.some(ex => ex.id === plan.examId)))) {
+        updateSetup(c => { c.plan = null; });
+      }
+      metaEl.textContent = exams.length === 0
+        ? 'কোনো পরীক্ষা যোগ করা হয়নি — নতুন পরীক্ষা যোগ করে স্টাডি প্ল্যান তৈরি করুন।'
+        : 'একটি পরীক্ষা সিলেক্ট করে Generate / Refresh Plan ক্লিক করলে শেষ ১৫–২০% দিন রিভিশন ও মক টেস্ট বাফার রেখে ব্যালেন্সড স্টাডি প্ল্যান তৈরি হবে।';
       mapEl.innerHTML = '';
       return;
     }
