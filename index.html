@@ -119,7 +119,37 @@ select{font:inherit;color:var(--ink);background:#0a1020;border:1px solid var(--e
 <claude-header><h1>Arise System</h1></claude-header>
 <main>
 <div id="toast" role="status"></div>
-<nav><button id="prev" aria-label="Previous day">‹</button><input type="date" id="date"><button id="next" aria-label="Next day">›</button><button id="now">Today</button><small id="status">Loading…</small></nav>
+<nav class="topbar" aria-label="Date navigation">
+  <div id="date-wrap">
+    <div id="date-pill" role="group" aria-label="Switch date">
+      <button type="button" id="prev" aria-label="Previous day">‹</button>
+      <button type="button" id="date-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-pop">
+        <span id="date-label">Today</span>
+      </button>
+      <button type="button" id="next" aria-label="Next day" disabled>›</button>
+    </div>
+    <div id="cal-pop" role="dialog" aria-label="Calendar" aria-hidden="true">
+      <div class="cal-head">
+        <button type="button" id="cal-prev" aria-label="Previous month">‹</button>
+        <strong id="cal-title"></strong>
+        <button type="button" id="cal-next" aria-label="Next month" disabled>›</button>
+      </div>
+      <div class="cal-wd" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+      <div id="cal-grid" class="cal-grid" role="grid"></div>
+      <div class="cal-foot">
+        <span class="cal-legend"><i></i>Study logged</span>
+        <button type="button" id="cal-today">Today</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" id="now" hidden>Today</button>
+  <small id="status">Loading…</small>
+</nav>
+<div id="history-banner" role="status" hidden>
+  <span class="hist-dot" aria-hidden="true"></span>
+  <span id="history-text"></span>
+  <button type="button" id="history-back">Back to Today</button>
+</div>
 <fieldset id="app" disabled>
 <div class="target">🎯 My targets<ul id="targets"></ul><form id="fg" style="margin-top:10px"><input id="newtarget" placeholder="Add a target" required><button class="go">Add</button></form><small>Tap a target to edit it.</small></div>
 <section class="sys"><div class="rank" id="rank" aria-hidden="true">🥉</div><div style="flex:1;min-width:0"><h2>Level <span id="lv">1</span></h2><b id="rankname">Bronze rank</b><div class="stroke"><i id="xpfill"></i></div><small id="xptext"></small><ul class="ladder" id="ladder"></ul></div></section>
@@ -128,22 +158,22 @@ select{font:inherit;color:var(--ink);background:#0a1020;border:1px solid var(--e
 <div class="today">
 <div class="big" id="total">0m</div>
 <div class="segs" id="segs"></div>
-<div id="summary"></div>
-<label><small>Daily goal (hours)</small> <input type="number" id="goal" min="0.5" max="16" step="0.5" style="width:90px"></label>
+<div class="today-meta"><div id="summary"></div><span id="dayxp" class="dayxp">+0 XP</span></div>
+<label><small id="goal-label">Daily goal (hours)</small> <input type="number" id="goal" min="0.5" max="16" step="0.5" style="width:90px"></label>
 </div>
 <div class="grid">
 <div>
 <section><h2>📚 Study log</h2>
 <form id="fs"><input id="sub" list="subs" placeholder="Subject" required><input id="min" type="number" min="1" max="1440" placeholder="Minutes" required style="max-width:100px"><button class="go">Add</button></form>
 <datalist id="subs"></datalist><ul id="sessions"></ul></section>
-<section><h2>🎯 Today’s goals</h2>
+<section><h2>🎯 <span id="tasks-title">Today’s goals</span></h2>
 <form id="ft"><input id="task" placeholder="Add a goal for the day" required><button class="go">Add</button></form><ul id="tasks"></ul></section>
 </div>
 <div>
 <section><h2>📊 Last 7 days</h2><div class="week" id="week"></div><ul id="bysub"></ul></section>
 </div>
 </div>
-<section><h2>🌙 At the end note</h2><textarea id="note" placeholder="What did I learn? Where did I get stuck? What will I do tomorrow?"></textarea><small>Saves automatically as you type.</small><ul id="notes"></ul></section>
+<section><h2>🌙 At the end note</h2><div class="mood-wrap"><small>Mood / energy</small><div id="moods" class="mood-row" role="group" aria-label="Mood and energy tag"></div></div><textarea id="note" placeholder="What did I learn? Where did I get stuck? What will I do tomorrow?"></textarea><small>Saves automatically as you type.</small><ul id="notes"></ul></section>
 </fieldset>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -152,17 +182,27 @@ select{font:inherit;color:var(--ink);background:#0a1020;border:1px solid var(--e
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const localToday=()=>iso(new Date());
+const clampDate=s=>{const t=localToday();return (!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))?t:(s>t?t:s)};
 const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const fmtDateShort=s=>new Date(s+'T12:00').toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
 const fmt=m=>m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):m+'m';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-let date=iso(new Date()),store={},col=null,busy={},dirty={};
+const MOODS=[['energized','⚡','Energized'],['focused','🎯','Focused'],['okay','🙂','Okay'],['tired','😴','Tired'],['low','🌧','Low']];
+const initialUrlDate=(()=>{try{const p=new URLSearchParams(location.search).get('date')||new URLSearchParams(location.hash.slice(1)).get('date');return p?clampDate(p):localToday()}catch(e){return localToday()}})();
+let date=clampDate(initialUrlDate),store={},col=null,busy={},dirty={};
+let calOpen=false,calYear=+date.slice(0,4),calMonth=+date.slice(5,7)-1;
 const setup=()=>{const c=store.setup||{habits:[]};return{...c,goal:c.g2||120}};
 const targets=c=>[...(c.targets||[])];
-const day=d=>store['d'+d]||{s:[],k:[],h:[],note:''};
+const day=d=>store['d'+d]||{s:[],k:[],h:[],note:'',mood:''};
+const isToday=d=>d===localToday();
+const dayGoal=(d,c=setup())=>{const rec=store['d'+d];return isToday(d)?c.goal:(rec?.goal??c.goal)};
+const dayOff=(d,c=setup())=>{const rec=store['d'+d];return isToday(d)?(c.off||[]):(rec?.off??c.off??[])};
+const dayHabitTotal=(d,c=setup())=>{const rec=store['d'+d];return isToday(d)?c.habits.length:(rec?.hn??c.habits.length)};
 const mins=d=>day(d).s.reduce((a,x)=>a+Number(x.min),0);
 const days=()=>Object.keys(store).filter(k=>k!='setup');
 const studied=d=>d.s.reduce((a,x)=>a+Number(x.min),0);
-function xpDay(k){const d=store[k],c=setup(),now=k=='d'+iso(new Date()),g=now?c.goal:d.goal??c.goal,hn=now?c.habits.length:d.hn??c.habits.length;
+function xpDay(k){const d=store[k];if(!d)return 0;const c=setup(),now=k=='d'+localToday(),g=now?c.goal:d.goal??c.goal,hn=now?c.habits.length:d.hn??c.habits.length;
   const m=studied(d),t=d.k.filter(x=>x.done).length,h=d.h.length,n=d.note?.trim()?1:0;
   const q=d.q||[],off=(now?c.off:d.off)||[],hc=now?c.habits.filter(x=>d.h.includes(x.id)).length:h,all=(off.length<2||hn>0)&&(off.includes('study')||m>=g||q.includes('study'))&&(off.includes('tasks')||d.k.length&&t==d.k.length||q.includes('tasks'))&&hc>=hn;
   return Math.min(m,420)+t*15+h*20+n*20+(all?50:0)}
@@ -177,9 +217,9 @@ function game(v,c,m,hd,done){
   $('ladder').innerHTML=RANKS.map(([min,n,i])=>`<li class="${n==rank(L)?'on':''}">${i} ${n}, Lv ${min}</li>`).join('');
   $('xpfill').style.width=x/need*100+'%';
   $('xptext').textContent=`${x}/${need} XP, ${need-x} XP to the next level`;
-  const mq=v.q||[],off=c.off||[];
-  const q=[['study',m>=c.goal,`Study ${fmt(c.goal)}`,'1 XP per min'],['tasks',v.k.length&&done==v.k.length,`Finish today’s goals (${done}/${v.k.length})`,'15 XP each']].filter(r=>!off.includes(r[0])).map(([k,auto,t,r])=>[k,auto||mq.includes(k),auto,t,r]);
-  const clear=(q.length||c.habits.length)&&q.every(r=>r[1])&&hd==c.habits.length;
+  const mq=v.q||[],off=dayOff(date,c),dg=dayGoal(date,c),hn=dayHabitTotal(date,c);
+  const q=[['study',m>=dg,`Study ${fmt(dg)}`,'1 XP per min'],['tasks',v.k.length&&done==v.k.length,isToday(date)?`Finish today’s goals (${done}/${v.k.length})`:`Finish ${fmtDateShort(date)} goals (${done}/${v.k.length})`,'15 XP each']].filter(r=>!off.includes(r[0])).map(([k,auto,t,r])=>[k,auto||mq.includes(k),auto,t,r]);
+  const clear=(q.length||hn)&&q.every(r=>r[1])&&hd>=hn;
   $('quests').innerHTML=q.map(([k,ok,auto,t,r])=>`<li class="${ok?'done':''}"><label><input type="checkbox" data-quest="${k}" ${ok?'checked':''} ${auto?'disabled':''}><span>${t}</span></label><small>${r}</small>${del('off',k)}</li>`).join('');
   $('bonus').textContent=clear?'All quests cleared: +50 XP':'Clear every quest for +50 XP';
   $('restore').hidden=!off.length;
@@ -201,33 +241,78 @@ async function save(id,val){
   }catch(e){$('status').textContent='Not saved. Check your connection and try again.'}
   busy[id]=false;
 }
-const editDay=fn=>{const v=JSON.parse(JSON.stringify(day(date)));fn(v);if(v.goal==null||date==iso(new Date())){v.goal=setup().goal;v.hn=setup().habits.length;v.off=setup().off||[]}save('d'+date,v)};
+const editDay=fn=>{const v=JSON.parse(JSON.stringify(day(date)));fn(v);if(v.goal==null||date==localToday()){v.goal=setup().goal;v.hn=setup().habits.length;v.off=setup().off||[]}save('d'+date,v)};
 const editSetup=fn=>{const v=JSON.parse(JSON.stringify(setup()));fn(v);save('setup',v)};
 const del=(key,id)=>`<button class="x" data-del="${key}" data-id="${esc(id)}" aria-label="Delete">✕</button>`;
 const list=(el,rows,empty)=>$(el).innerHTML=rows.join('')||`<li class="empty">${empty}</li>`;
 
+function renderCalendar(){
+  const t=localToday(),ty=+t.slice(0,4),tm=+t.slice(5,7)-1;
+  if(calYear>ty||(calYear===ty&&calMonth>tm)){calYear=ty;calMonth=tm}
+  const first=new Date(calYear,calMonth,1),lastDay=new Date(calYear,calMonth+1,0).getDate(),startWd=first.getDay();
+  $('cal-title').textContent=first.toLocaleDateString('en',{month:'long',year:'numeric'});
+  const atCurrentMonth=calYear===ty&&calMonth===tm;
+  $('cal-next').disabled=atCurrentMonth;
+  $('cal-today').hidden=date===t&&atCurrentMonth;
+  let cells='';
+  for(let i=0;i<startWd;i++)cells+='<span class="cal-blank" aria-hidden="true"></span>';
+  for(let d=1;d<=lastDay;d++){
+    const key=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const isFut=key>t,isT=key===t,isSel=key===date,m=mins(key),hasStudy=m>0;
+    const cls=['cal-day',isT?'today':'',isSel?'sel':'',hasStudy?'has-data':'',isFut?'fut':''].filter(Boolean).join(' ');
+    const tip=isFut?fmtDateShort(key)+' (future locked)':(fmtDateShort(key)+(hasStudy?': '+fmt(m)+' studied':': no study logged'));
+    cells+=`<button type="button" class="${cls}" data-cal="${key}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-pressed="${isSel}" ${isFut?'disabled':''}><span>${d}</span>${hasStudy?'<i class="cal-dot" aria-hidden="true"></i>':''}</button>`;
+  }
+  $('cal-grid').innerHTML=cells;
+}
+function openCal(open){
+  calOpen=!!open;
+  $('date-trigger').setAttribute('aria-expanded',String(calOpen));
+  $('cal-pop').setAttribute('aria-hidden',String(!calOpen));
+  $('cal-pop').classList.toggle('open',calOpen);
+  if(calOpen){calYear=+date.slice(0,4);calMonth=+date.slice(5,7)-1;renderCalendar()}
+}
+function renderDateChrome(){
+  const t=localToday();
+  if(date>t)date=t;
+  const onToday=date===t;
+  $('date-label').textContent=fmtDateShort(date)+(onToday?' · Today':'');
+  $('next').disabled=onToday;
+  $('now').hidden=onToday;
+  $('history-banner').hidden=onToday;
+  if(!onToday)$('history-text').textContent='Viewing history · '+fmtDateShort(date);
+  if($('tasks-title'))$('tasks-title').textContent=onToday?'Today’s goals':'Goals · '+fmtDateShort(date);
+  if($('goal-label'))$('goal-label').textContent=onToday?'Daily goal (hours)':'Goal that day (hours)';
+  if(calOpen)renderCalendar();
+}
 function render(){
-  const v=day(date),c=setup(),m=mins(date);
-  if(document.activeElement!==$('date'))$('date').value=date;
-  if(document.activeElement!==$('goal'))$('goal').value=c.goal/60;
-  if(document.activeElement!==$('note'))$('note').value=v.note;
+  date=clampDate(date);
+  const v=day(date),c=setup(),m=mins(date),dg=dayGoal(date,c),onToday=isToday(date),hn=dayHabitTotal(date,c);
+  renderDateChrome();
+  if(document.activeElement!==$('goal'))$('goal').value=dg/60;
+  if(document.activeElement!==$('note'))$('note').value=v.note||'';
+  const curMood=v.mood||'';
+  if($('moods'))$('moods').innerHTML=MOODS.map(([k,ic,lb])=>`<button type="button" data-mood="${k}" class="${curMood===k?'on':''}" aria-pressed="${curMood===k}">${ic} ${lb}</button>`).join('');
   $('total').textContent=fmt(m)+' studied';
-  $('segs').innerHTML=[...Array(Math.ceil(c.goal/60))].map((_,i)=>{const p=Math.max(0,Math.min(1,(m-i*60)/Math.min(60,c.goal-i*60)))*100;return `<i style="background:linear-gradient(90deg,#0d6fd1 ${p}%,transparent ${p}%)">${i+1}h</i>`}).join('');
+  $('segs').innerHTML=[...Array(Math.ceil(dg/60))].map((_,i)=>{const p=Math.max(0,Math.min(1,(m-i*60)/Math.min(60,dg-i*60)))*100;return `<i style="background:linear-gradient(90deg,#0d6fd1 ${p}%,transparent ${p}%)">${i+1}h</i>`}).join('');
   let d=mins(date)?date:shift(date,-1),streak=0,freeze=1;
   while(mins(d)||(freeze&&mins(shift(d,-1)))){if(mins(d))streak++;else freeze=0;d=shift(d,-1)}
   window.frozen=!freeze;
-  const done=v.k.filter(x=>x.done).length,hd=c.habits.filter(h=>v.h.includes(h.id)).length;
-  $('summary').textContent=`${m>=c.goal?'Goal complete.':fmt(c.goal-m)+' left.'} Goals ${done}/${v.k.length}, quests ${hd}/${c.habits.length}, streak ${streak} day${streak==1?'':'s'}.`;
+  const done=v.k.filter(x=>x.done).length,hd=onToday?c.habits.filter(h=>v.h.includes(h.id)).length:v.h.length;
+  $('summary').textContent=`${m>=dg?'Goal complete.':fmt(dg-m)+' left.'} Goals ${done}/${v.k.length}, quests ${hd}/${hn}, streak ${streak} day${streak==1?'':'s'}.`;
+  const dxp=xpDay('d'+date);
+  if($('dayxp'))$('dayxp').textContent=onToday?`+${dxp} XP today`:`+${dxp} XP earned`;
   game(v,c,m,hd,done);
   if(!document.activeElement?.dataset.target)list('targets',targets(c).map((t,i)=>`<li><input data-target="${i}" value="${esc(t)}" aria-label="Target ${i+1}">${del('target',i)}</li>`),'No target yet. Add one below.');
-  list('sessions',v.s.map(x=>`<li><span>${esc(x.sub)}</span><b>${fmt(Number(x.min))}</b>${del('s',x.id)}</li>`),'Nothing logged yet. Add your first study session.');
-  list('tasks',v.k.map(x=>`<li class="${x.done?'done':''}"><label><input type="checkbox" data-task="${esc(x.id)}" ${x.done?'checked':''}><span>${esc(x.text)}</span></label>${del('k',x.id)}</li>`),'No goals added for this day yet.');
+  list('sessions',v.s.map(x=>`<li><span>${esc(x.sub)}</span><b>${fmt(Number(x.min))}</b>${del('s',x.id)}</li>`),onToday?'Nothing logged yet. Add your first study session.':'No study sessions logged on '+fmtDateShort(date)+'.');
+  list('tasks',v.k.map(x=>`<li class="${x.done?'done':''}"><label><input type="checkbox" data-task="${esc(x.id)}" ${x.done?'checked':''}><span>${esc(x.text)}</span></label>${del('k',x.id)}</li>`),onToday?'No goals added for this day yet.':'No goals recorded on '+fmtDateShort(date)+'.');
   list('habits',c.habits.map(h=>`<li><label><input type="checkbox" data-habit="${esc(h.id)}" ${v.h.includes(h.id)?'checked':''}>${esc(h.name)}</label>${del('habit',h.id)}</li>`),'Add your own quest and tick it off every day.');
-  const week=[...Array(7)].map((_,i)=>shift(date,i-6)),top=Math.max(c.goal,...week.map(mins));
+  const week=[...Array(7)].map((_,i)=>shift(date,i-6)),top=Math.max(dg,...week.map(mins));
   $('week').innerHTML=week.map(x=>`<div>${mins(x)?fmt(mins(x)):''}<i style="height:${mins(x)/top*70}%"></i>${new Date(x+'T12:00').toLocaleDateString('en',{weekday:'short'})}</div>`).join('');
   const sum={};week.forEach(x=>day(x).s.forEach(s=>sum[s.sub]=(sum[s.sub]||0)+Number(s.min)));
   list('bysub',Object.entries(sum).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li><span>${esc(k)}</span><b>${fmt(n)}</b></li>`),'Subject totals show up here.');
-  list('notes',Object.keys(store).filter(k=>k!='setup'&&store[k].note).sort().reverse().map(k=>`<li><button type="button" data-day="${esc(k.slice(1))}">${esc(k.slice(1))}</button><span>${esc(store[k].note)}</span></li>`),'Your notes from earlier days show up here.');
+  const moodMap=Object.fromEntries(MOODS.map(([k,ic,lb])=>[k,ic+' '+lb]));
+  list('notes',Object.keys(store).filter(k=>k!='setup'&&(store[k].note||store[k].mood)).sort().reverse().map(k=>`<li><button type="button" data-day="${esc(k.slice(1))}">${esc(k.slice(1))}</button>${store[k].mood&&moodMap[store[k].mood]?`<span class="note-mood">${moodMap[store[k].mood]}</span>`:''}<span>${esc(store[k].note||'')}</span></li>`),'Your notes from earlier days show up here.');
   const subs=new Set(Object.keys(store).filter(k=>k!='setup').flatMap(k=>store[k].s.map(s=>s.sub)));
   $('subs').innerHTML=[...subs].map(s=>`<option value="${esc(s)}">`).join('');
 }
@@ -251,22 +336,34 @@ $('app').addEventListener('change',e=>{
   const qk=e.target.dataset.quest;if(qk)editDay(v=>v.q=on?[...(v.q||[]),qk]:(v.q||[]).filter(x=>x!=qk));
   if(h)editDay(v=>v.h=on?[...v.h,h]:v.h.filter(x=>x!=h));
   const tg=e.target.dataset.target;if(tg)editSetup(c=>{const a=targets(c);a[tg]=e.target.value.trim()||a[tg];c.targets=a});
-  if(e.target.id=='goal'&&+e.target.value>0)editSetup(c=>c.g2=Math.round(e.target.value*60));
+  if(e.target.id=='goal'&&+e.target.value>0){const minsVal=Math.round(e.target.value*60);if(isToday(date))editSetup(c=>c.g2=minsVal);else editDay(v=>v.goal=minsVal)}
+});
+$('app').addEventListener('click',e=>{
+  const mb=e.target.closest('[data-mood]');if(!mb)return;
+  const k=mb.dataset.mood;
+  editDay(v=>v.mood=v.mood===k?'':k);
 });
 let timer,noteDate;
 const saveNote=()=>{if(!timer)return;clearTimeout(timer);timer=null;const v=JSON.parse(JSON.stringify(day(noteDate)));v.note=$('note').value;save('d'+noteDate,v)};
 $('note').oninput=()=>{clearTimeout(timer);noteDate=date;timer=setTimeout(saveNote,800)};
 $('note').onblur=saveNote;
-const go=d=>{if(!d)return;saveNote();$('note').blur();date=d;render()};
-$('date').onchange=e=>go(e.target.value);
+const go=d=>{if(!d)return;const target=clampDate(d);if(target===date&&!calOpen)return;saveNote();if(document.activeElement===$('note'))$('note').blur();date=target;calYear=+date.slice(0,4);calMonth=+date.slice(5,7)-1;openCal(false);render()};
 $('prev').onclick=()=>go(shift(date,-1));
-$('next').onclick=()=>go(shift(date,1));
+$('next').onclick=()=>{if(date<localToday())go(shift(date,1))};
+$('date-trigger').onclick=e=>{e.stopPropagation();openCal(!calOpen)};
+$('cal-prev').onclick=e=>{e.stopPropagation();calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCalendar()};
+$('cal-next').onclick=e=>{e.stopPropagation();const t=localToday(),ty=+t.slice(0,4),tm=+t.slice(5,7)-1;if(calYear>ty||(calYear===ty&&calMonth>=tm))return;calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCalendar()};
+$('cal-grid').onclick=e=>{const b=e.target.closest('[data-cal]');if(!b||b.disabled)return;const k=b.dataset.cal;if(k>localToday())return;go(k)};
+$('cal-today').onclick=()=>go(localToday());
+$('history-back').onclick=()=>go(localToday());
+document.addEventListener('click',e=>{if(calOpen&&!$('date-wrap').contains(e.target))openCal(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calOpen){openCal(false);$('date-trigger').focus()}});
 $('restore').onclick=()=>editSetup(c=>c.off=[]);
-let today=iso(new Date());
-const roll=()=>{const n=iso(new Date());if(n==today||document.activeElement?.matches('input,textarea'))return;const follow=date==today;today=n;if(follow)go(n);else render()};
-setInterval(roll,30000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return saveNote();if(iso(new Date())!=today)document.activeElement?.blur();roll()});
-$('now').onclick=()=>go(iso(new Date()));
+let today=localToday();
+const roll=()=>{const n=localToday();if(date>n){date=n}if(n===today){renderDateChrome();return}if(document.activeElement?.matches('input,textarea')){today=n;renderDateChrome();return}const follow=date===today;today=n;if(follow){date=n;calYear=+n.slice(0,4);calMonth=+n.slice(5,7)-1;render()}else render()};
+setInterval(roll,15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return saveNote();if(localToday()!=today)document.activeElement?.blur();roll()});
+$('now').onclick=()=>go(localToday());
 $('notes').onclick=e=>{const b=e.target.closest('[data-day]');if(b){go(b.dataset.day);scrollTo({top:0,behavior:'smooth'})}};
 
 const ready=()=>{$('app').disabled=false;if($('status').textContent.startsWith('Loading'))$('status').textContent=''};
@@ -311,7 +408,7 @@ app.before(bar);
 $('total').before(el('<svg id="ring" viewBox="0 0 36 36" aria-label="Daily goal progress"><circle cx="18" cy="18" r="15.9"/><circle id="arc" cx="18" cy="18" r="15.9" pathLength="100"/></svg>'));
 $('task').after(el('<select id="diff" aria-label="Difficulty"><option value="10">Easy +10</option><option value="20" selected>Medium +20</option><option value="35">Hard +35</option></select>'));
 $('ft').onsubmit=e=>{e.preventDefault();const text=$('task').value.trim(),xp=+$('diff').value;if(text)editDay(v=>v.k.push({id:uid(),text,done:false,xp}));$('task').value=''};
-const bx=xpDay;xpDay=k=>bx(k)+store[k].k.reduce((a,x)=>a+(x.done?(Number(x.xp)||15)-15:0),0);
+const bx=xpDay;xpDay=k=>store[k]?bx(k)+store[k].k.reduce((a,x)=>a+(x.done?(Number(x.xp)||15)-15:0),0):0;
 let editing=null;
 $('fs').onsubmit=e=>{e.preventDefault();const sub=$('sub').value.trim(),min=Math.round(+$('min').value);if(!sub||!(min>0))return;const id=editing;editing=null;editDay(v=>{const i=v.s.findIndex(x=>x.id==id);if(i<0)v.s.push({id:uid(),sub,min});else v.s[i]={id,sub,min}});e.target.reset();e.target.querySelector('.go').textContent='Add'};
 $('sessions').addEventListener('click',e=>{const x=day(date).s.find(x=>x.id==e.target.dataset.edit);if(!x)return;editing=x.id;$('sub').value=x.sub;$('min').value=x.min;$('fs').querySelector('.go').textContent='Save';$('sub').focus()});
@@ -344,14 +441,14 @@ $('notes').before(el('<input id="find" type="search" placeholder="Search past no
 const find=()=>{const s=$('find').value.toLowerCase();[...$('notes').children].forEach(li=>li.style.display=li.textContent.toLowerCase().includes(s)?'':'none')};
 $('find').oninput=find;
 const base=render;
-render=function(){base();const c=setup(),m=mins(date);
- $('arc').style.strokeDasharray=Math.min(100,m/c.goal*100)+' 100';
+render=function(){base();const c=setup(),m=mins(date),dg=dayGoal(date,c);
+ $('arc').style.strokeDasharray=Math.min(100,m/dg*100)+' 100';
  $('summary').append(window.frozen?' Streak freeze used.':' Streak freeze ready.');
  const r=[...$('ladder').children],cur=r.findIndex(x=>x.classList.contains('on'));r.forEach((x,i)=>x.classList.toggle('got',i<=cur));
  $('sessions').querySelectorAll('[data-del]').forEach(b=>{const x=el('<button type="button" class="x">Edit</button>');x.dataset.edit=b.dataset.id;b.before(x)});
  const boxes=$('tasks').querySelectorAll('[data-task]');day(date).k.forEach((x,i)=>boxes[i]?.parentNode.append(` (+${Number(x.xp)||15} XP)`));
  const h=q('[data-quest=tasks]');if(h)h.closest('li').querySelector('small').textContent='XP by difficulty';
- $('heat').innerHTML=[...Array(30)].map((_,i)=>{const d=shift(iso(new Date()),i-29),n=mins(d);return `<i title="${d}: ${fmt(n)}" style="opacity:${n?.35+.65*Math.min(1,n/c.goal):.12}"></i>`}).join('');
+ $('heat').innerHTML=[...Array(30)].map((_,i)=>{const d=shift(localToday(),i-29),n=mins(d);return `<i title="${d}: ${fmt(n)}" style="opacity:${n?.35+.65*Math.min(1,n/c.goal):.12}"></i>`}).join('');
  find();
 };
 show('Dashboard');tick();render();
@@ -374,7 +471,7 @@ const base=render;
 render=function(){base();
  const all=Object.create(null);days().sort().forEach(k=>store[k].s.forEach(x=>all[x.sub]=(all[x.sub]||0)+Number(x.min)));
  const names=Object.keys(all),color=s=>`hsl(${(names.indexOf(s)*137+200)%360},80%,60%)`;
- const week=[...Array(7)].map((_,i)=>shift(date,i-6)),top=Math.max(setup().goal,...week.map(mins));
+ const week=[...Array(7)].map((_,i)=>shift(date,i-6)),top=Math.max(dayGoal(date,setup()),...week.map(mins));
  $('week').innerHTML=week.map(d=>{const by=Object.create(null);day(d).s.forEach(x=>by[x.sub]=(by[x.sub]||0)+Number(x.min));const list=Object.entries(by),tip=d+': '+(list.map(([k,n])=>`${k} ${n} min`).join(', ')||'no study logged');
   return `<div title="${esc(tip)}">${mins(d)?fmt(mins(d)):''}<span class="rail">${list.map(([k,n])=>`<i style="height:${n/top*100}%;background:${color(k)}"></i>`).join('')}</span>${new Date(d+'T12:00').toLocaleDateString('en',{weekday:'short'})}</div>`}).join('');
  document.querySelectorAll('#sessions li>span,#bysub li>span').forEach(s=>{s.style.borderLeft='6px solid '+color(s.textContent);s.style.paddingLeft='8px'});

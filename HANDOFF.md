@@ -32,6 +32,9 @@
 - [x] Created `HANDOFF.md`, `CLAUDE.md`, `AGENTS.md`, and `.gitignore`.
 - [x] Verified `github` plugin connected as `akidff` and confirmed `akidff/arise-system` already matches all 13 local files byte-size for byte-size (base commit `a609bb4`).
 - [x] Pushed `HANDOFF.md`, `CLAUDE.md`, `AGENTS.md`, and `.gitignore` to `akidff/arise-system` (`main`) so both Claude and Antigravity can read the same context from GitHub or locally.
+- [x] Upgraded date navigation to an Apple Liquid Glass segmented pill + spring-animated frosted-glass calendar popover (`pro.css` + `index.html`).
+- [x] Added strict local-timezone future-date locking (`localToday()`, `clampDate()`, disabled `›` & next-month button, disabled future days, URL `?date=` clamp, midnight rollover).
+- [x] Added exact historical day rendering (per-day goal/off/habits/quests/XP pill `#dayxp`, zero bleed, history banner `#history-banner` with `Back to Today`, per-day mood/energy tags `#moods` saved inside `dYYYY-MM-DD.mood`, and guarded `xpDay()` for empty past dates).
 - [ ] Run `leaderboard.sql` in **Supabase SQL Editor** (if not run yet — required for Leaderboard & Profile features).
 - [ ] Connect **Vercel** and **Supabase** plugins / accounts (GitHub is connected; `gh` works via plugin launcher; `git`, `node`, `vercel`, `supabase`, `claude` CLIs are not installed locally).
 - [ ] Verify live site: signup/login, profile creation, leaderboard loading, verified timer session badge, backup/restore, mobile layout.
@@ -49,5 +52,5 @@
 4. **Before ending a turn where files changed**, update sections **3 (Current Status)** and **6 (Handoff Log)** below.
 
 ## 6. Handoff Log
-- **2026-12-23 — Antigravity:** Merged `arise-system-web` and `arise-system-update` cleanly, verified all 13 file references and SQL/JS integration, connected GitHub (`akidff`), confirmed `akidff/arise-system` (`main`, base commit `a609bb4`) matched all 13 website files, and pushed `HANDOFF.md`, `CLAUDE.md`, `AGENTS.md`, and `.gitignore` to `main`.
-  - **Next suggested action:** Connect **Supabase** & **Vercel** plugins to check `leaderboard.sql` and live deployment status; fix minor `pro.js` edit-cap bug if desired.
+- **2026-12-23 — Antigravity:** Replaced raw `<input type="date">` in `index.html` with an Apple Liquid Glass segmented pill, spring-animated frosted-glass mini-calendar popover (`pro.css`), strict local-timezone future-date lock (`localToday`, `clampDate`, disabled `›`/next-month/future days, URL clamp, midnight rollover), history banner with `Back to Today`, daily XP pill (`#dayxp`), guarded `xpDay()` against missing days, and per-day mood/energy tags (`#moods` stored in `docs.data.mood`). Deployed to `akidff/arise-system` (`main`).
+  - **Next suggested action:** User tests the live Vercel deployment (past dates, future lock, calendar dots, mood tags). Optional next: fix `pro.js` edit-cap bug, verify `leaderboard.sql` in Supabase.
