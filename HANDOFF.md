@@ -16,7 +16,8 @@
 | `index.html` | Main app UI, core state/XP/level/streak logic, focus timer, themes, analytics, Lucide icons, sound effects |
 | `config.js` | `window.ARISE_CONFIG` (Supabase URL + **publishable/anon key only** — never `service_role`!) |
 | `auth.js` | Supabase Auth overlay (`signInWithPassword`, `signUp`, password reset, recovery, sign out, delete account) + `window.claude` adapter for Supabase `docs` |
-| `pro.css` | Pro dark theme layout, sidebar/bottom tabs, leaderboard table/podium, split auth screen |
+| `pro.css` | Authentic Apple Liquid Glass design system (smoked glass, aurora backdrop, spring physics, sliding pills, iOS toggles, leaderboard shimmer, date switcher & popover) |
+| `liquid-glass.js` | Lightweight GPU-accelerated motion layer (visionOS pointer sheen, sliding capsule indicators, staggered card entrances, rolling numbers, floating `+XP` badges, breathing focus ring sync) |
 | `pro.js` | Adds `wordmark.png`, `90m` timer button, manual entry caps, verified session badge, Leaderboard tab, Profile & Privacy form |
 | `schema.sql` | Base Supabase schema (`public.docs` table, RLS, `public.delete_me()`) |
 | `leaderboard.sql` | New update schema (`public.profiles`, RLS, `arr()`, `num()`, `safe_day()`, `public.leaderboard(since date)`) |
@@ -35,6 +36,7 @@
 - [x] Upgraded date navigation to an Apple Liquid Glass segmented pill + spring-animated frosted-glass calendar popover (`pro.css` + `index.html`).
 - [x] Added strict local-timezone future-date locking (`localToday()`, `clampDate()`, disabled `›` & next-month button, disabled future days, URL `?date=` clamp, midnight rollover).
 - [x] Added exact historical day rendering (per-day goal/off/habits/quests/XP pill `#dayxp`, zero bleed, history banner `#history-banner` with `Back to Today`, per-day mood/energy tags `#moods` saved inside `dYYYY-MM-DD.mood`, and guarded `xpDay()` for empty past dates).
+- [x] Upgraded full UI to authentic **Apple Liquid Glass** (`pro.css` + `liquid-glass.js` — zero changes to auth/backend/data logic): living aurora mesh backdrop, `blur(24px) saturate(180%)` smoked glass, specular top highlights, high-contrast inputs, visionOS pointer sheen, sliding glass pill indicators (`#tabs`, `#lbf`, `#modes`, `#themes`), spring hover/press physics, iOS toggle switch (`#pub`), staggered card entrances, shimmering progress bars, rolling numbers, capture-phase floating `+XP` pops, breathing focus ring, gold `#1` podium shimmer, `@supports` fallback, and `prefers-reduced-motion` support. Deployed to `akidff/arise-system` (`main`).
 - [ ] Run `leaderboard.sql` in **Supabase SQL Editor** (if not run yet — required for Leaderboard & Profile features).
 - [ ] Connect **Vercel** and **Supabase** plugins / accounts (GitHub is connected; `gh` works via plugin launcher; `git`, `node`, `vercel`, `supabase`, `claude` CLIs are not installed locally).
 - [ ] Verify live site: signup/login, profile creation, leaderboard loading, verified timer session badge, backup/restore, mobile layout.
@@ -52,5 +54,5 @@
 4. **Before ending a turn where files changed**, update sections **3 (Current Status)** and **6 (Handoff Log)** below.
 
 ## 6. Handoff Log
-- **2026-12-23 — Antigravity:** Replaced raw `<input type="date">` in `index.html` with an Apple Liquid Glass segmented pill, spring-animated frosted-glass mini-calendar popover (`pro.css`), strict local-timezone future-date lock (`localToday`, `clampDate`, disabled `›`/next-month/future days, URL clamp, midnight rollover), history banner with `Back to Today`, daily XP pill (`#dayxp`), guarded `xpDay()` against missing days, and per-day mood/energy tags (`#moods` stored in `docs.data.mood`). Deployed to `akidff/arise-system` (`main`).
-  - **Next suggested action:** User tests the live Vercel deployment (past dates, future lock, calendar dots, mood tags). Optional next: fix `pro.js` edit-cap bug, verify `leaderboard.sql` in Supabase.
+- **2026-12-23 — Antigravity:** Upgraded visual materials and motion design in `pro.css`, added `liquid-glass.js`, and linked it in `index.html` (1 line). Kept all auth/database/sync/feature logic 100% untouched. Verified static checks and deployed to `akidff/arise-system` (`main`).
+  - **Next suggested action:** User checks live Vercel deployment (Liquid Glass materials, aurora backdrop, sliding pills, iOS toggle, `+XP` pops, breathing focus ring). Optional next: fix `pro.js` edit-cap bug, verify `leaderboard.sql` in Supabase.
