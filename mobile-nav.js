@@ -21,6 +21,7 @@
     } else if (SHORT[full]) {
       btn.dataset.fullLabel = full;
       btn.dataset.shortLabel = SHORT[full];
+      btn.setAttribute('aria-label', full);
     }
   });
 

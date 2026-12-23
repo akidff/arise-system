@@ -1,0 +1,192 @@
+/* Arise System: Apple SF Pro + Crisp Bengali Typography System
+   English/UI: SF Pro -> Inter | Bengali: Hind Siliguri -> Kohinoor Bangla -> Noto Sans Bengali
+   Numbers/Timers/Dates: JetBrains Mono -> SF Mono (tabular-nums) */
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-bn: "Hind Siliguri", "Kohinoor Bangla", "Noto Sans Bengali", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  --ink-primary: #F5F8FF;
+  --ink-muted: rgba(214, 226, 245, 0.78);
+  --glass-text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+}
+
+/* Global Crisp Rendering & Smoothing on Dark Glass */
+html, body {
+  font-family: var(--font-ui), var(--font-bn) !important;
+  color: var(--ink-primary) !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+}
+
+h1, h2, h3, strong, b {
+  color: var(--ink-primary) !important;
+}
+
+small, .subj-pct, .cal-wd, .plan-week-head, .prof-field label, .prof-field > span,
+.tp-field label, #tp-custom-wrap label, .cg-sub, .cg-div, .cg-footer, #tmsg,
+#bmsg, #pm, #status, th {
+  color: var(--ink-muted) !important;
+}
+
+/* Subtle readability shadow only over translucent glass chrome */
+section > h2,
+section > .syl-subbar h2,
+.today h2,
+.target-bar-title,
+#tabs button,
+#date-trigger,
+#due-recall-strip h2,
+#dash-syl-widget h2,
+#live-rank-card h2 {
+  text-shadow: var(--glass-text-shadow) !important;
+}
+
+/* Monospace Tabular Numbers Everywhere */
+.num, .big, #clock, #rc-clock, #xptext, #dayxp, .dday-num, .subj-pct,
+.syl-kpi strong, .streak-pill, .cal-day, .pace-pill, td:nth-child(1),
+td:nth-child(6), #date-label, .cg-status-pill {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* === CRITICAL BENGALI TYPOGRAPHY FIXES ===
+   Zero negative letter-spacing (preserves মাত্রা & যুক্তাক্ষর), line-height 1.55
+   (never clips ি ী ু ূ ে ৈ), min weight 500/600, min size 14px-15px */
+:lang(bn),
+.bn,
+#syl-page,
+#syl-subjects,
+#syl-next,
+#dash-syl-widget,
+#due-recall-strip,
+#recall-overlay,
+#syl-confirm-modal,
+.timer-picker,
+#tp-custom-wrap,
+#tp-subj,
+#tp-ch,
+#tsub,
+#sessions li > span,
+#tasks li label span,
+#habits li label,
+#notes li,
+#note,
+#targets input,
+#bysub li > span,
+#ck-list,
+#ck-input {
+  font-family: var(--font-bn), var(--font-ui) !important;
+  letter-spacing: 0 !important;
+  line-height: 1.55 !important;
+}
+
+/* Bengali Headings & Interactive Buttons: Weight 600+, Zero Letter-Spacing, Safe Vertical Padding */
+#syl-page h2,
+#dash-syl-widget h2,
+#due-recall-strip h2,
+#syl-group-seg button,
+#syl-reset-hsc,
+#syl-starter,
+.subj-meta b,
+.next-item-info b,
+.due-recall-info b,
+.rc-topic b,
+.rc-rate-btn,
+.syl-modal-card h3 {
+  font-family: var(--font-bn), var(--font-ui) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.55 !important;
+  padding-bottom: 1px;
+}
+
+/* Bengali Chapter Titles, Labels, Dropdowns & Chips: Min Weight 500, Min Size 14px-15px */
+.ch-title,
+.ch-row select,
+.subj-head,
+#tp-subj,
+#tp-ch,
+#tsub,
+#rc-note,
+.rc-hist-entry p,
+.plan-item label,
+.exam-subj-checks label,
+.rc-chip,
+.next-item-info small,
+.due-recall-info small,
+.exam-card small,
+.plan-day small,
+.rc-topic small,
+.rc-badge,
+.rc-rate-title,
+.rc-hist-meta,
+.syl-modal-card p {
+  font-family: var(--font-bn), var(--font-ui) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.55 !important;
+}
+
+.ch-title,
+#tp-subj,
+#tp-ch,
+#tsub,
+#rc-note,
+.plan-item,
+.rc-hist-entry p,
+.syl-modal-card p {
+  font-size: 0.9375rem !important; /* 15px crisp */
+}
+
+.next-item-info b,
+.due-recall-info b,
+.subj-meta b {
+  font-size: 0.9375rem !important; /* 15px crisp */
+}
+
+.next-item-info small,
+.due-recall-info small,
+.rc-chip,
+.ch-row select,
+.exam-card small,
+.plan-day small,
+.rc-topic small,
+.rc-badge,
+.rc-rate-btn,
+.rc-rate-title,
+#syl-group-seg button,
+#syl-reset-hsc,
+#syl-starter {
+  font-size: 0.875rem !important; /* 14px minimum — never tiny 11px-12px Bengali! */
+}
+
+/* Extra breathing room on Bengali select dropdowns so vowel marks never clip */
+#tp-subj,
+#tp-ch,
+.ch-row select,
+#plan-exam-sel {
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+  min-height: 40px !important;
+}
+
+/* Keep English UI chrome crisp Apple-style */
+#tabs button,
+.cg-title,
+.cg-seg button,
+.cg-oauth-btn,
+#cg-submit,
+#tb-start-focus,
+.target-bar-title,
+#date-trigger {
+  font-family: var(--font-ui) !important;
+}
+
+/* Preserve readable mobile 16px input rule */
+@media (max-width: 767px) {
+  #tp-subj, #tp-ch, #tsub, #rc-note, .ch-row select, #ck-input {
+    font-size: 16px !important;
+  }
+}
