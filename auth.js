@@ -264,21 +264,64 @@
     }
   };
 
-  // Direct Google & Facebook OAuth
+  // Cache Supabase external OAuth provider status (public /auth/v1/settings endpoint)
+  let providerFlags = null;
+  async function checkProviderEnabled(provider) {
+    if (!cfg.url || !cfg.key) return null;
+    try {
+      if (!providerFlags) {
+        const res = await fetch(cfg.url.replace(/\/$/, '') + '/auth/v1/settings', {
+          headers: { apikey: cfg.key }
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        providerFlags = json?.external || {};
+      }
+      if (typeof providerFlags[provider] === 'boolean') return providerFlags[provider];
+    } catch (e) {
+      return null;
+    }
+    return null;
+  }
+
+  // Direct Google & Facebook OAuth (never redirects to raw Supabase 400 JSON page)
   async function startOAuth(provider, btnId, origIcon, label) {
     if (authBusy) return;
     const btn = g(btnId);
+    const niceName = provider === 'facebook' ? 'Facebook' : 'Google';
     setBusy(true);
     setMsg('');
     if (btn) btn.innerHTML = `<span class="cg-spin" aria-hidden="true"></span><span>Connecting…</span>`;
     try {
-      const { error } = await sb.auth.signInWithOAuth({
+      const enabled = await checkProviderEnabled(provider);
+      if (enabled === false) {
+        setMsg(`${niceName} sign-in is not enabled yet. Please use email/password for now.`, 'err');
+        return;
+      }
+      const { data, error } = await sb.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: location.origin }
+        options: {
+          redirectTo: window.location.origin,
+          skipBrowserRedirect: true
+        }
       });
-      if (error) throw error;
+      if (error) {
+        const raw = String(error?.message || '').toLowerCase();
+        if (/unsupported provider|not enabled|validation_failed/.test(raw)) {
+          setMsg(`${niceName} sign-in is not enabled yet. Please use email/password for now.`, 'err');
+        } else {
+          setMsg(friendlyAuthErr(error), 'err');
+        }
+        return;
+      }
+      if (data?.url) {
+        window.location.assign(data.url);
+        return;
+      }
+      setMsg(`${niceName} sign-in could not be started. Please use email/password for now.`, 'err');
     } catch (err) {
       setMsg(friendlyAuthErr(err), 'err');
+    } finally {
       setBusy(false);
       if (btn) btn.innerHTML = `${origIcon}<span>${label}</span>`;
     }
