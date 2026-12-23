@@ -403,5 +403,20 @@
     };
   }
 
+  // Hook reactive zero-refresh session reset & hydrate
+  if (window.ARISE_SESSION) {
+    window.ARISE_SESSION.onReset(() => {
+      closeRecall();
+      startedAt = 0; accMs = 0; finished = false; ratingLocked = false;
+      ctx = { subName: '', chTitle: '', subId: '', chId: '' };
+      if (noteEl) noteEl.value = '';
+      dueStrip.hidden = true;
+      dueStrip.innerHTML = '';
+    });
+    window.ARISE_SESSION.onHydrate(() => {
+      renderDueStrip();
+    });
+  }
+
   renderDueStrip();
 })();

@@ -232,20 +232,30 @@
     }).join('') || '<tr><td colspan="4"><span class="pace-pill pace-ok">Clean — no flags in last 14d</span></td></tr>';
   }
 
-  // Strictly verify admin access server-side on idle startup (never blocks Dashboard!)
+  // Strictly verify admin access server-side on every login / account switch
+  let adminReqId = 0;
   function teardownAdminUI() {
+    adminReqId++;
     isAdmin = false;
+    loadingStats = false;
+    lastLoadAt = 0;
     if (adminBtn) { adminBtn.remove(); adminBtn = null; }
     if (adminSheetBtn) { adminSheetBtn.remove(); adminSheetBtn = null; }
     if (adminPage) { adminPage.remove(); adminPage = null; }
   }
   window.ARISE_WIPE_ADMIN = teardownAdminUI;
 
-  async function checkAdmin() {
+  async function checkAdmin(ep = window.ARISE_SESSION?.epoch, signal = window.ARISE_SESSION?.signal?.()) {
+    const myReq = ++adminReqId;
+    const isStale = () => myReq !== adminReqId || (ep != null && window.ARISE_SESSION && ep !== window.ARISE_SESSION.epoch);
     try {
       const { data: sess } = await sb.auth.getSession();
+      if (isStale()) return;
       if (!sess?.session) return teardownAdminUI();
-      const { data, error } = await sb.rpc('is_me_admin');
+      let q = sb.rpc('is_me_admin');
+      if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal);
+      const { data, error } = await q;
+      if (isStale()) return;
       if (!error && data === true) {
         isAdmin = true;
         mountAdminUI();
@@ -255,16 +265,18 @@
         if (saved === 'Admin') goDashboard();
       }
     } catch (e) {
-      teardownAdminUI();
+      if (!isStale()) teardownAdminUI();
     }
   }
 
-  if (sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
-    sb.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT') teardownAdminUI();
+  if (window.ARISE_SESSION) {
+    window.ARISE_SESSION.onReset(teardownAdminUI);
+    window.ARISE_SESSION.onHydrate((_user, ep, sig) => {
+      const defer = window.requestIdleCallback || (fn => setTimeout(fn, 220));
+      defer(() => { if (ep === window.ARISE_SESSION.epoch) checkAdmin(ep, sig); });
     });
+  } else {
+    const defer = window.requestIdleCallback || (fn => setTimeout(fn, 350));
+    defer(() => checkAdmin());
   }
-
-  const defer = window.requestIdleCallback || (fn => setTimeout(fn, 350));
-  defer(checkAdmin);
 })();

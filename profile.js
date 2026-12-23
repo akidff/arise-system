@@ -557,31 +557,63 @@
       }
     }
 
+    let lbReqId = 0;
     async function refreshLeaderboard() {
       const sb = window.sb;
-      if (!sb) return;
+      if (!sb || !window.ARISE_STORAGE?.uid?.()) return;
+      const myReq = ++lbReqId;
+      const myEpoch = window.ARISE_SESSION?.epoch;
+      const sig = window.ARISE_SESSION?.signal?.();
+      const isStale = () => myReq !== lbReqId || (window.ARISE_SESSION && myEpoch !== window.ARISE_SESSION.epoch);
       try {
         const tf = getTimeframe();
         const trFilter = lbTrackFilter === 'mine' ? (window.ARISE_PROFILE.get().track || 'all') : 'all';
         // Prefer privacy-safe minimal-column get_leaderboard() RPC
-        let { data, error } = await sb.rpc('get_leaderboard', { timeframe: tf, track_filter: trFilter });
-        if (error && (error.code === 'PGRST202' || /get_leaderboard|does not exist/i.test(error.message || ''))) {
-          // Graceful fallback until security_lockdown.sql is executed in Supabase
-          const legacy = await sb.rpc('leaderboard', { since: getSinceDate() });
-          data = legacy.data;
-          error = legacy.error;
-        }
+        let q = sb.rpc('get_leaderboard', { timeframe: tf, track_filter: trFilter });
+        if (sig && typeof q.abortSignal === 'function') q = q.abortSignal(sig);
+        let { data, error } = await q;
+        if (isStale()) return;
         if (error) {
           const st = document.getElementById('standing');
-          if (st) st.textContent = 'Could not load the leaderboard. Run security_lockdown.sql in Supabase.';
+          if (st) st.textContent = 'Could not load the leaderboard right now.';
           return;
         }
         lbCache = Array.isArray(data) ? data : [];
         renderLbEnhanced();
       } catch (e) {
+        if (isStale() || e?.name === 'AbortError') return;
         const st = document.getElementById('standing');
         if (st) st.textContent = 'Could not load the leaderboard right now.';
       }
+    }
+
+    function resetProfileUI() {
+      lbReqId++;
+      clearTimeout(pfUnTimer);
+      pfUnReqId++;
+      draftAvatar = null;
+      lbTrackFilter = 'all';
+      lbCache = [];
+      profile = {
+        user_id: null,
+        username: '',
+        display_name: '',
+        track: 'HSC',
+        study_group: 'Science',
+        target_year: '',
+        bio: '',
+        avatar_url: '',
+        public: true
+      };
+      const tfEl = document.getElementById('lb-track-filter');
+      if (tfEl) tfEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tf === 'all'));
+      const clearIds = ['me', 'podium', 'rows', 'standing', 'pm', 'pf-un-status'];
+      clearIds.forEach(cid => { const el = document.getElementById(cid); if (el) el.innerHTML = ''; });
+      const liveEl = document.getElementById('live');
+      if (liveEl) liveEl.textContent = 'Loading…';
+      const ah = document.getElementById('av-hint');
+      if (ah) ah.textContent = 'Square cropped & compressed (256×256, max ~100KB).';
+      fillForm(profile);
     }
 
     window.ARISE_LB_ACTIVE = true;
@@ -598,11 +630,13 @@
       });
     }
 
-    // Load initial profile from Supabase (or local setup fallback)
-    async function bootProfile() {
+    // Load profile fresh from Supabase on every login / zero-refresh account switch
+    async function bootProfile(userObj, ep = window.ARISE_SESSION?.epoch, sig = window.ARISE_SESSION?.signal?.()) {
+      const isStale = () => ep != null && window.ARISE_SESSION && ep !== window.ARISE_SESSION.epoch;
       const meta = localMeta();
       profile = {
         ...profile,
+        user_id: userObj?.id || null,
         track: meta.track || 'HSC',
         study_group: meta.study_group || 'Science',
         target_year: meta.target_year || '',
@@ -611,40 +645,45 @@
       };
       fillForm(profile);
 
-      if (!window.sb || !window.claude) return;
+      if (!window.sb) return;
       try {
-        const u = await window.claude.use('user');
-        const id = await u.id();
+        const id = userObj?.id || (await (await window.claude.use('user')).id());
+        if (isStale() || !id) return;
         profile.user_id = id;
-        let { data, error: pErr } = await window.sb
+        let q = window.sb
           .from('profiles')
           .select('user_id,username,display_name,track,study_group,target_year,bio,avatar_url,public')
-          .eq('user_id', id)
-          .maybeSingle();
+          .eq('user_id', id);
+        if (sig && typeof q.abortSignal === 'function') q = q.abortSignal(sig);
+        let { data, error: pErr } = await q.maybeSingle();
+        if (isStale()) return;
         if (pErr && (pErr.code === '42703' || pErr.code === 'PGRST204')) {
-          const coreRes = await window.sb
+          let cq = window.sb
             .from('profiles')
             .select('user_id,username,display_name,track,public')
-            .eq('user_id', id)
-            .maybeSingle();
+            .eq('user_id', id);
+          if (sig && typeof cq.abortSignal === 'function') cq = cq.abortSignal(sig);
+          const coreRes = await cq.maybeSingle();
+          if (isStale()) return;
           data = coreRes.data;
         }
+        const liveMeta = localMeta();
         if (data) {
           profile = {
             ...profile,
             ...data,
-            study_group: data.study_group || meta.study_group || '',
-            target_year: data.target_year || meta.target_year || '',
-            bio: data.bio || meta.bio || '',
-            avatar_url: data.avatar_url || meta.avatar_url || ''
+            study_group: data.study_group || liveMeta.study_group || '',
+            target_year: data.target_year || liveMeta.target_year || '',
+            bio: data.bio || liveMeta.bio || '',
+            avatar_url: data.avatar_url || liveMeta.avatar_url || ''
           };
           fillForm(profile);
-          const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
-          defer(() => refreshLeaderboard());
+          refreshLeaderboard();
         } else {
           // Auto-create a strictly unique, collision-free profile row for first-time email/OAuth users
           const { data: authData } = await window.sb.auth.getUser();
-          const user = authData?.user;
+          if (isStale()) return;
+          const user = authData?.user || userObj;
           if (user) {
             const randSuffix = () => Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 4) || String(Math.floor(1000 + Math.random() * 8999));
             let rawBase = sanitizeHandle(user.user_metadata?.username || (user.email || '').split('@')[0] || 'hunter').slice(0, 18);
@@ -662,6 +701,7 @@
 
             let created = '';
             for (let attempt = 0; attempt < 6; attempt++) {
+              if (isStale()) return;
               const suffix = attempt === 0 ? '' : '_' + randSuffix();
               const candidate = (rawBase.slice(0, 24 - suffix.length) + suffix).slice(0, 24);
               let res = await window.sb.from('profiles').insert(makePayload(candidate, true));
@@ -674,17 +714,24 @@
               }
               if (res.error.code !== '23505' && !/duplicate|reserved/i.test(res.error.message || '')) break;
             }
-            if (created) {
+            if (created && !isStale()) {
               profile = { ...profile, username: created, display_name: disp, avatar_url: oauthAvatar };
               fillForm(profile);
-              const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
-              defer(() => refreshLeaderboard());
+              refreshLeaderboard();
             }
           }
         }
       } catch (e) {}
     }
 
-    setTimeout(bootProfile, 50);
+    if (window.ARISE_SESSION) {
+      window.ARISE_SESSION.onReset(resetProfileUI);
+      window.ARISE_SESSION.onHydrate((user, ep, sig) => bootProfile(user, ep, sig));
+    } else {
+      setTimeout(() => bootProfile(null), 50);
+    }
+    window.addEventListener('arise:user-updated', () => {
+      if (window.ARISE_SESSION?.userId) bootProfile({ id: window.ARISE_SESSION.userId }, window.ARISE_SESSION.epoch, window.ARISE_SESSION.signal());
+    });
   }
 })();

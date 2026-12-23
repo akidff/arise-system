@@ -7,20 +7,95 @@
   let ready;
   const signedIn = new Promise(r => { ready = r; });
 
-  // Per-user namespaced localStorage / sessionStorage isolation helper
+  // Single Reactive Auth Session Hub (zero-refresh account switching, AbortController + epoch guards)
   let activeUid = null;
+  let currentUid = null;
+  let resolved = false;
+  let sessionEpoch = 0;
+  let sessionCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let docVisHandler = null;
+  let switchSplashTimer = null;
+  const resetHooks = [];
+  const hydrateHooks = [];
+
   const nsKey = name => `arise_${activeUid || 'guest'}_${name}`;
-  const clearAllUserStorage = () => {
+  const clearOutgoingStorage = (uid = null) => {
     try {
       const toDrop = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k === 'khata' || k.startsWith('arise-') || k.startsWith('arise_'))) toDrop.push(k);
+        if (!k) continue;
+        if (k === 'khata' || k.startsWith('arise-') || (uid ? k.startsWith(`arise_${uid}_`) : k.startsWith('arise_'))) {
+          toDrop.push(k);
+        }
       }
       toDrop.forEach(k => localStorage.removeItem(k));
     } catch (e) {}
     try { sessionStorage.clear(); } catch (e) {}
   };
+  const clearAllUserStorage = () => clearOutgoingStorage(null);
+
+  const closeAllOverlaysAndToasts = () => {
+    ['arise-auth-modal', 'syl-confirm-modal'].forEach(id => document.getElementById(id)?.remove());
+    ['mobile-more-sheet', 'cmd-k', 'recall-overlay', 'cal-pop'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('open');
+        el.setAttribute('aria-hidden', 'true');
+      }
+    });
+    const moreBtn = document.getElementById('mobile-more-btn');
+    if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('active'); }
+    const dt = document.getElementById('date-trigger');
+    if (dt) dt.setAttribute('aria-expanded', 'false');
+    ['toast', 'arise-mini-toast'].forEach(id => {
+      const t = document.getElementById(id);
+      if (t) { t.classList.remove('show', 'err'); t.textContent = ''; }
+    });
+  };
+
+  const setSplash = (show, label = '') => {
+    let sp = document.getElementById('boot-splash');
+    if (show) {
+      if (!sp) {
+        sp = document.createElement('div');
+        sp.id = 'boot-splash';
+        sp.setAttribute('aria-label', label || 'Loading Arise System');
+        sp.innerHTML = '<div class="bs-inner"><img src="arise-icon.png" alt="Arise System"><div class="bs-bar"><i></i></div></div>';
+        document.body.appendChild(sp);
+      }
+      sp.classList.remove('hide');
+    } else if (sp) {
+      sp.classList.add('hide');
+    }
+  };
+
+  const finishHydrateSplash = () => {
+    clearTimeout(switchSplashTimer);
+    setSplash(false);
+    document.documentElement.classList.remove('auth-loading');
+  };
+  window.ARISE_SESSION_FINISH_HYDRATE = finishHydrateSplash;
+
+  window.ARISE_SESSION = {
+    get epoch() { return sessionEpoch; },
+    get userId() { return activeUid; },
+    signal: () => sessionCtrl?.signal,
+    isCurrent: ep => ep === sessionEpoch && !!activeUid,
+    onReset: fn => { if (typeof fn === 'function') resetHooks.push(fn); },
+    onHydrate: fn => {
+      if (typeof fn !== 'function') return;
+      hydrateHooks.push(fn);
+      // If a user is already hydrated when this module loads, hydrate immediately once
+      if (activeUid) {
+        const ep = sessionEpoch;
+        const sig = sessionCtrl?.signal;
+        queueMicrotask(() => { if (ep === sessionEpoch && activeUid) fn(currentUserObj, ep, sig); });
+      }
+    }
+  };
+  let currentUserObj = null;
+
   window.ARISE_STORAGE = {
     uid: () => activeUid,
     key: nsKey,
@@ -47,30 +122,44 @@
         };
       }
       const me = await signedIn;
-      if (name === 'user') return { id: async () => me.id };
+      const boundUid = activeUid || me.id;
+      if (name === 'user') return { id: async () => activeUid || me.id };
       return {
         collection: () => ({
           doc: id => ({
             set: async data => {
-              const { error } = await sb.from('docs').upsert({ user_id: me.id, id, data });
+              const uid = activeUid;
+              if (!uid) throw new Error('Signed out');
+              let q = sb.from('docs').upsert({ user_id: uid, id, data });
+              if (sessionCtrl?.signal && typeof q.abortSignal === 'function') q = q.abortSignal(sessionCtrl.signal);
+              const { error } = await q;
               if (error) throw error;
             }
           }),
           onSnapshot: (next, fail) => {
+            const myEpoch = sessionEpoch;
+            const myUid = boundUid;
+            const mySig = sessionCtrl?.signal;
             const load = async () => {
+              if (myEpoch !== sessionEpoch || activeUid !== myUid) return;
               try {
-                // Defense-in-depth: explicitly scope query to authenticated user_id
-                const { data, error } = await sb.from('docs').select('id,data').eq('user_id', me.id).limit(1000);
+                let q = sb.from('docs').select('id,data').eq('user_id', myUid).limit(1000);
+                if (mySig && typeof q.abortSignal === 'function') q = q.abortSignal(mySig);
+                const { data, error } = await q;
+                if (myEpoch !== sessionEpoch || activeUid !== myUid) return;
                 if (error) return fail(error);
                 next({ docs: (data || []).map(r => ({ id: r.id, data: () => r.data })), metadata: { fromCache: false } });
               } catch (err) {
+                if (err?.name === 'AbortError' || myEpoch !== sessionEpoch || activeUid !== myUid) return;
                 fail(err);
               }
             };
             load();
-            document.addEventListener('visibilitychange', () => {
-              if (!document.hidden && activeUid === me.id) load();
-            });
+            if (docVisHandler) document.removeEventListener('visibilitychange', docVisHandler);
+            docVisHandler = () => {
+              if (!document.hidden && activeUid === myUid && myEpoch === sessionEpoch) load();
+            };
+            document.addEventListener('visibilitychange', docVisHandler);
           }
         })
       };
@@ -535,26 +624,81 @@
     }
   };
 
-  let current = null;
-  let resolved = false;
+  const resetWorkspace = (reason = 'reset') => {
+    const prevUid = activeUid || currentUid;
+    sessionEpoch++;
+    try { sessionCtrl?.abort(); } catch (e) {}
+    sessionCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (docVisHandler) {
+      document.removeEventListener('visibilitychange', docVisHandler);
+      docVisHandler = null;
+    }
+    try { sb?.removeAllChannels?.(); } catch (e) {}
+    closeAllOverlaysAndToasts();
+    if (prevUid) clearOutgoingStorage(prevUid);
+    else clearAllUserStorage();
+
+    activeUid = null;
+    currentUid = null;
+    currentUserObj = null;
+
+    try { if (typeof window.ARISE_WIPE_MEMORY === 'function') window.ARISE_WIPE_MEMORY(); } catch (e) {}
+    try { if (typeof window.ARISE_WIPE_ADMIN === 'function') window.ARISE_WIPE_ADMIN(); } catch (e) {}
+    resetHooks.forEach(fn => { try { fn(reason); } catch (e) {} });
+
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.disabled = true;
+    const st = document.getElementById('status');
+    if (st) st.textContent = reason === 'switch' ? 'Loading…' : '';
+  };
+
   const applySession = session => {
     if (!session) {
+      if (currentUid || bootDone) resetWorkspace('signout');
       g('auth').hidden = false;
+      setMode('signin');
+      ['email', 'pw', 'uname'].forEach(id => { const el = g(id); if (el) el.value = ''; });
+      clearTimeout(unTimer); unReqId++; setUnStatus('empty', '');
+      setMsg('');
       finishBoot();
       return;
     }
-    if (current && current !== session.user.id) {
-      clearAllUserStorage();
-      location.reload();
+
+    const nextUid = session.user.id;
+    // Benign token refresh or duplicate event for the exact same user — preserve active workspace!
+    if (currentUid && currentUid === nextUid) {
+      currentUserObj = session.user;
+      g('auth').hidden = true;
+      finishBoot();
       return;
     }
-    current = session.user.id;
-    activeUid = session.user.id;
+
+    // Switching from Account A -> Account B (or fresh login after Sign Out): ZERO reload, ZERO bleed!
+    const wasSignedIn = !!currentUid;
+    if (wasSignedIn || bootDone) {
+      setSplash(true, 'Switching workspace…');
+      clearTimeout(switchSplashTimer);
+      switchSplashTimer = setTimeout(finishHydrateSplash, 2600);
+    }
+    resetWorkspace('switch');
+
+    currentUid = nextUid;
+    activeUid = nextUid;
+    currentUserObj = session.user;
     g('auth').hidden = true;
+    setMsg('');
+
     if (!resolved) {
       resolved = true;
       ready(session.user);
     }
+
+    const ep = sessionEpoch;
+    const sig = sessionCtrl?.signal;
+    hydrateHooks.forEach(fn => {
+      try { fn(session.user, ep, sig); } catch (e) {}
+    });
+
     finishBoot();
   };
 
@@ -566,8 +710,18 @@
 
   sb.auth.onAuthStateChange((event, session) => setTimeout(async () => {
     if (event === 'SIGNED_OUT') {
-      if (current) location.reload();
-      else applySession(null);
+      applySession(null);
+      return;
+    }
+    if (event === 'TOKEN_REFRESHED') {
+      if (session?.user?.id === currentUid) currentUserObj = session.user;
+      return;
+    }
+    if (event === 'USER_UPDATED') {
+      if (session?.user?.id === currentUid) {
+        currentUserObj = session.user;
+        window.dispatchEvent(new CustomEvent('arise:user-updated', { detail: session.user }));
+      }
       return;
     }
     if (event === 'PASSWORD_RECOVERY') {
@@ -588,19 +742,18 @@
       });
     }
     if (!session) return;
-    if (event === 'INITIAL_SESSION' && bootDone) return;
+    if (event === 'INITIAL_SESSION' && bootDone && session.user.id === currentUid) return;
     applySession(session);
   }, 0));
 
   const leave = async () => {
-    // Strictly wipe ALL in-memory & user-scoped cached storage before switching users
-    try { if (typeof window.ARISE_WIPE_MEMORY === 'function') window.ARISE_WIPE_MEMORY(); } catch (e) {}
-    try { if (typeof window.ARISE_WIPE_ADMIN === 'function') window.ARISE_WIPE_ADMIN(); } catch (e) {}
-    clearAllUserStorage();
-    activeUid = null;
-    current = null;
+    resetWorkspace('signout');
+    g('auth').hidden = false;
+    setMode('signin');
     ['email', 'pw', 'uname'].forEach(id => { const el = g(id); if (el) el.value = ''; });
-    await sb.auth.signOut({ scope: 'local' });
+    clearTimeout(unTimer); unReqId++; setUnStatus('empty', '');
+    setMsg('');
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
   };
 
   document.addEventListener('DOMContentLoaded', () => {

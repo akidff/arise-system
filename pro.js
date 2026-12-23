@@ -36,11 +36,11 @@ async function load(){if(window.ARISE_LB_ACTIVE)return window.ARISE_LB_REFRESH?.
 let putBusy=false;
 const put=async p=>{if(putBusy)return;putBusy=true;try{const{error}=await sb.from('profiles').upsert({...p,username:String(p.username||'').trim().toLowerCase()});$('pm').textContent=error?(error.code=='23505'?'That username was just taken. Please pick another one.':/reserved/i.test(error.message||'')?'That username is reserved. Please choose another one.':'Could not save profile.'):'Profile saved.';if(!error)load()}finally{putBusy=false}};
 if(sb){let id;
- $('pf').onsubmit=e=>{e.preventDefault();put({user_id:id,username:$('un').value,display_name:$('dn').value.trim(),track:$('tr').value,public:$('pub').checked})};
- window.claude.use('user').then(async u=>{id=await u.id();const{data}=await sb.from('profiles').select('user_id,username,display_name,track,public').eq('user_id',id).maybeSingle();
+ $('pf').onsubmit=e=>{e.preventDefault();put({user_id:window.ARISE_STORAGE?.uid?.()||id,username:$('un').value,display_name:$('dn').value.trim(),track:$('tr').value,public:$('pub').checked})};
+ if(!window.ARISE_SESSION){window.claude.use('user').then(async u=>{id=await u.id();const{data}=await sb.from('profiles').select('user_id,username,display_name,track,public').eq('user_id',id).maybeSingle();
   if(data){$('dn').value=data.display_name;$('un').value=data.username;$('tr').value=data.track;$('pub').checked=data.public}
   else{const{data:a}=await sb.auth.getUser(),n=String(a?.user?.user_metadata?.username||'').toLowerCase();if(/^[a-z0-9_]{3,24}$/.test(n))await put({user_id:id,username:n,display_name:n})}
-  load()});
- setInterval(()=>{if(!document.hidden&&id)load()},60000)}
+  load()})}
+ setInterval(()=>{const curUid=window.ARISE_STORAGE?.uid?.();if(!document.hidden&&curUid)load()},60000)}
 render();
 })();

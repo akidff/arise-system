@@ -1251,5 +1251,26 @@
     };
   }
 
+  if (window.ARISE_SESSION) {
+    window.ARISE_SESSION.onReset(() => {
+      openSubjects.clear();
+      bulkOpen.clear();
+      recallHistOpen.clear();
+      addSubjLock = false;
+      addExamLock = false;
+      planGenLock = false;
+      document.getElementById('syl-confirm-modal')?.remove();
+      selectedGroup = 'science';
+      renderDashWidget();
+      if (page.style.display !== 'none') renderSyllabus();
+    });
+    window.ARISE_SESSION.onHydrate(() => {
+      const g = window.ARISE_PROFILE?.get()?.study_group || store.setup?.profileMeta?.study_group || '';
+      setGroupUI(g === 'Business Studies' ? 'commerce' : 'science');
+      renderDashWidget();
+      window.ARISE_REFRESH_TIMER_PICKER?.();
+    });
+  }
+
   renderDashWidget();
 })();

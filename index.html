@@ -287,17 +287,19 @@ function game(v,c,m,hd,done){
 }
 
 async function save(id,val){
+  const myEp=window.ARISE_SESSION?.epoch;
   const was=level().L;store[id]=val;dirty[id]=true;render();if(level().L>was)levelUp(level().L);
   if(busy[id])return;
   busy[id]=true;$('status').textContent='Saving…';
   try{
     while(dirty[id]){
+      if(myEp!=null&&window.ARISE_SESSION&&myEp!==window.ARISE_SESSION.epoch)return;
       dirty[id]=false;
       if(col)await col.doc(id).set(store[id]);
       else(window.ARISE_STORAGE?window.ARISE_STORAGE.set('khata',JSON.stringify(store)):localStorage.setItem('khata',JSON.stringify(store)));
     }
-    $('status').textContent=col?'Saved':'Saved on this device only';
-  }catch(e){try{window.ARISE_STORAGE?window.ARISE_STORAGE.set('khata',JSON.stringify(store)):localStorage.setItem('khata',JSON.stringify(store))}catch(le){}$('status').textContent='Offline — saved locally';window.ARISE_TOAST?.('Sync paused — saved locally.',true)}
+    if(myEp==null||!window.ARISE_SESSION||myEp===window.ARISE_SESSION.epoch)$('status').textContent=col?'Saved':'Saved on this device only';
+  }catch(e){if(myEp!=null&&window.ARISE_SESSION&&myEp!==window.ARISE_SESSION.epoch)return;try{window.ARISE_STORAGE?window.ARISE_STORAGE.set('khata',JSON.stringify(store)):localStorage.setItem('khata',JSON.stringify(store))}catch(le){}$('status').textContent='Offline — saved locally';window.ARISE_TOAST?.('Sync paused — saved locally.',true)}
   busy[id]=false;
 }
 const editDay=fn=>{const v=JSON.parse(JSON.stringify(day(date)));fn(v);if(v.goal==null||date==localToday()){v.goal=setup().goal;v.hn=setup().habits.length;v.off=setup().off||[]}save('d'+date,v)};
@@ -426,22 +428,36 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return save
 $('now').onclick=()=>go(localToday());
 $('notes').onclick=e=>{const b=e.target.closest('[data-day]');if(b){go(b.dataset.day);scrollTo({top:0,behavior:'smooth'})}};
 
-window.ARISE_WIPE_MEMORY=()=>{store={};dirty={};busy={};col=null};
+window.ARISE_WIPE_MEMORY=()=>{clearTimeout(timer);timer=null;noteDate=null;store={};dirty={};busy={};col=null;today=localToday();date=today;calOpen=false;calYear=+today.slice(0,4);calMonth=+today.slice(5,7)-1;window.ARISE_RESET_EDIT?.();window.ARISE_RESET_EXT?.();['note','sub','min','task','newtarget','habit','find'].forEach(i=>{const e=$(i);if(e)e.value=''});const bm=$('bmsg');if(bm)bm.textContent='';openCal(false);render()};
 const ready=()=>{$('app').disabled=false;if($('status').textContent.startsWith('Loading'))$('status').textContent=''};
-function local(){try{const raw=window.ARISE_STORAGE?window.ARISE_STORAGE.get('khata'):localStorage.getItem('khata');store=JSON.parse(raw)||{} }catch(e){store={}}ready();$('status').textContent='Saved on this device only';render()}
-(async()=>{
-  render();
+function local(){try{const raw=window.ARISE_STORAGE?window.ARISE_STORAGE.get('khata'):localStorage.getItem('khata');store=JSON.parse(raw)||{} }catch(e){store={}}ready();$('status').textContent='Saved on this device only';render();window.ARISE_SESSION_FINISH_HYDRATE?.()}
+async function hydrateUserDocs(userObj,ep){
   if(!window.claude)return local();
-  const db=await window.claude.use('db'),user=await window.claude.use('user'),id=user&&await user.id();
-  if(!db||!id)return local();
-  col=db.collection('data/users/'+id);
-  setTimeout(()=>{if($('app').disabled)$('status').textContent='Still loading. Check your connection.'},10000);
-  col.onSnapshot(snap=>{
-    snap.docs.forEach(d=>{if(!busy[d.id])store[d.id]=JSON.parse(JSON.stringify(d.data()))});
-    if(!snap.metadata?.fromCache||snap.docs.length)ready();
-    render();
-  },()=>$('status').textContent='Could not load your data. Reopen the page.');
-})();
+  const isStale=()=>ep!=null&&window.ARISE_SESSION&&ep!==window.ARISE_SESSION.epoch;
+  try{
+    const db=await window.claude.use('db');
+    if(isStale())return;
+    const id=userObj?.id||(await (await window.claude.use('user'))?.id());
+    if(isStale())return;
+    if(!db||!id)return local();
+    col=db.collection('data/users/'+id);
+    window.ARISE_HYDRATE_EXT?.();
+    col.onSnapshot(snap=>{
+      if(isStale())return;
+      snap.docs.forEach(d=>{if(!busy[d.id])store[d.id]=JSON.parse(JSON.stringify(d.data()))});
+      ready();
+      $('status').textContent='Synced';
+      render();
+      window.ARISE_SESSION_FINISH_HYDRATE?.();
+    },()=>{if(isStale())return;$('status').textContent='Could not load your data. Reopen the page.';window.ARISE_SESSION_FINISH_HYDRATE?.()});
+  }catch(e){if(!isStale()){$('status').textContent='Could not load your data.';window.ARISE_SESSION_FINISH_HYDRATE?.()}}
+}
+render();
+if(window.ARISE_SESSION&&window.sb){
+  window.ARISE_SESSION.onHydrate((u,ep)=>hydrateUserDocs(u,ep));
+}else{
+  hydrateUserDocs(null,null);
+}
 </script>
 <script>
 (()=>{
@@ -517,6 +533,8 @@ render=function(){base();const c=setup(),m=mins(date),dg=dayGoal(date,c);
  $('heat').innerHTML=[...Array(30)].map((_,i)=>{const d=shift(localToday(),i-29),n=mins(d);return `<i title="${d}: ${fmt(n)}" style="opacity:${n?.35+.65*Math.min(1,n/c.goal):.12}"></i>`}).join('');
  find();
 };
+window.ARISE_RESET_EXT=()=>{editing=null;window.ARISE_EDITING_ID=null;T={len:25,f:25,run:0,acc:0,brk:0,sub:''};if($('tsub'))$('tsub').value='';if($('custom'))$('custom').value='';if($('tmsg'))$('tmsg').textContent='Space to start / pause';theme('Hunter Blue');show('Dashboard');tick()};
+window.ARISE_HYDRATE_EXT=()=>{try{const tr=window.ARISE_STORAGE?window.ARISE_STORAGE.get('timer'):localStorage.getItem('arise-timer');T={len:25,f:25,run:0,acc:0,brk:0,sub:''};if(tr)Object.assign(T,JSON.parse(tr));if($('tsub'))$('tsub').value=T.sub||'';const th=window.ARISE_STORAGE?window.ARISE_STORAGE.get('theme'):localStorage.getItem('arise-theme');theme(th||'Hunter Blue');tick()}catch(e){}};
 const savedTab=(()=>{try{return(window.ARISE_STORAGE?window.ARISE_STORAGE.getTab():sessionStorage.getItem('arise-tab'))||'Dashboard'}catch(e){return 'Dashboard'}})();
 show(['Dashboard','Focus Timer','Analytics','Journal','Settings'].includes(savedTab)?savedTab:'Dashboard');tick();render();
 })();
