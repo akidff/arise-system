@@ -50,6 +50,12 @@
       customToggle.classList.remove('go');
     }
   });
+  // Keep custom toggle highlighted if current preset is a custom minute count
+  const syncCustomState = () => {
+    const hasPreset = !!modes.querySelector('button.go[data-len]');
+    if (!hasPreset && !customRow.hidden) customToggle.classList.add('go');
+  };
+  if (custom) custom.addEventListener('change', () => setTimeout(syncCustomState, 40));
 
   /* === Row 2: Spacious Linked Bengali Subject & Chapter Picker === */
   const picker = document.createElement('div');

@@ -381,7 +381,19 @@
 
       const activeModeBtn = document.querySelector('#lbf button.go');
       const mode = activeModeBtn ? activeModeBtn.textContent.trim() : 'Week';
-      let rows = [...lbCache];
+      // Deduplicate safely by username and sanitize numeric fields against NaN
+      const seen = new Set();
+      let rows = lbCache.filter(r => {
+        if (!r || !r.username || seen.has(r.username)) return false;
+        seen.add(r.username);
+        return true;
+      }).map(r => ({
+        ...r,
+        xp: Number.isFinite(+r.xp) ? Math.max(0, +r.xp) : 0,
+        minutes: Number.isFinite(+r.minutes) ? Math.max(0, +r.minutes) : 0,
+        total_xp: Number.isFinite(+r.total_xp) ? Math.max(0, +r.total_xp) : 0,
+        streak: Number.isFinite(+r.streak) ? Math.max(0, +r.streak) : 0
+      }));
 
       if (lbTrackFilter === 'mine') {
         const myTrack = window.ARISE_PROFILE.get().track;
@@ -429,10 +441,17 @@
       if (!sb) return;
       try {
         const { data, error } = await sb.rpc('leaderboard', { since: getSinceDate() });
-        if (error) return;
+        if (error) {
+          const st = document.getElementById('standing');
+          if (st) st.textContent = 'Could not load the leaderboard. Check Supabase SQL setup.';
+          return;
+        }
         lbCache = Array.isArray(data) ? data : [];
         renderLbEnhanced();
-      } catch (e) {}
+      } catch (e) {
+        const st = document.getElementById('standing');
+        if (st) st.textContent = 'Could not load the leaderboard right now.';
+      }
     }
 
     window.ARISE_LB_ACTIVE = true;
@@ -479,6 +498,27 @@
           };
           fillForm(profile);
           refreshLeaderboard();
+        } else {
+          // Auto-create profile row safely for first-time email/OAuth users
+          const { data: authData } = await window.sb.auth.getUser();
+          const user = authData?.user;
+          if (user) {
+            const rawBase = (user.user_metadata?.username || (user.email || '').split('@')[0] || 'hunter')
+              .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16);
+            let candidate = rawBase.length >= 3 ? rawBase : ('hunter_' + Math.floor(100 + Math.random() * 899));
+            const disp = (user.user_metadata?.full_name || user.user_metadata?.name || candidate).slice(0, 40);
+            const makePayload = un => ({ user_id: id, username: un, display_name: disp, track: 'HSC', public: true });
+            let res = await window.sb.from('profiles').insert(makePayload(candidate));
+            if (res.error && res.error.code === '23505') {
+              candidate = candidate.slice(0, 14) + Math.floor(100 + Math.random() * 899);
+              res = await window.sb.from('profiles').insert(makePayload(candidate));
+            }
+            if (!res.error) {
+              profile = { ...profile, username: candidate, display_name: disp };
+              fillForm(profile);
+              refreshLeaderboard();
+            }
+          }
         }
       } catch (e) {}
     }

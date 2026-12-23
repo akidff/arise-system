@@ -49,8 +49,7 @@
 - [ ] Verify live site: signup/login, profile creation, leaderboard loading, verified timer session badge, backup/restore, mobile layout.
 
 ## 4. Known Minor Notes (Optional Follow-ups)
-- `index.html` line 137 has `max="1440"` on `#min`, while `pro.js` line 10 enforces max 4h (240 min) per entry and 16h (960 min) per day via JS alert.
-- In `pro.js` line 10, editing an existing session checks `mins(date) + m > 960` without subtracting the edited session's previous minutes.
+- `index.html` line 137 `#min` supports decimal hours via the `min`/`hr` unit selector; `pro.js` enforces max 4h/entry and 16h/day while subtracting the edited session's old minutes.
 - `privacy.html` says "Contact the site owner." — optionally add a real contact email before public launch.
 - Check Supabase Auth > URL Configuration (Site URL + Redirect URLs) matches the Vercel URL, and SMTP settings if opening signups to the public.
 
@@ -61,5 +60,5 @@
 4. **Before ending a turn where files changed**, update sections **3 (Current Status)** and **6 (Handoff Log)** below.
 
 ## 6. Handoff Log
-- **2026-12-23 — Antigravity:** Fixed exam-deletion Study Plan bug (`delEx` and orphan-plan guard clear `c.plan = null` immediately and show calm empty state across Supabase + `localStorage`), added **dual Liquid Glass group selector** (`বিজ্ঞান (Science)` / `ব্যবসায় শিক্ষা (Commerce)`) with frosted confirm modal synced to `Settings → Study Track & Group`, and added complete verified **HSC ব্যবসায় শিক্ষা (Commerce)** Bengali syllabus (8 core + 5 compulsory = 13 subjects / 121 chapters). Deployed to `akidff/arise-system` (`main`).
-  - **Next suggested action:** Verify Commerce/Science switching and exam deletion on live Vercel deploy; run `profile_upgrade.sql` in Supabase SQL Editor if not run yet.
+- **2026-12-23 — Antigravity:** Completed full section-by-section QA bug hunt & stability hardening across `auth.js`, `pro.js`, `index.html`, `profile.js`, `timer-ui.js`: replaced raw `alert`/`prompt`/`confirm` with frosted in-app modals & friendly auth errors, added auth double-submit guard + safe profile auto-creation for first-time signups, fixed `tick()` ripping `.go` off `#custom-toggle`, fixed Study Log edit-cap bug (subtracts edited session's old minutes) + added decimal `hr`/`min` unit picker, reset stale edit ID on date switch/delete, added `logging` anti-duplicate guard & `<1 min` feedback in Focus Timer, added CSV Export (`#exp-csv`) + strict JSON backup validation + `URL.revokeObjectURL` cleanup, moved theme `hue-rotate` from `<html>` to `#silk-bg` (fixes fixed-position stacking), guarded `xpDay()` / `data-task` / `data-target` against missing/negative values, and added Leaderboard row dedup + `NaN` guards + visible error message. Deployed to `akidff/arise-system` (`main`).
+  - **Next suggested action:** Run `profile_upgrade.sql` in Supabase SQL Editor (for public avatars, bio, group/year, and server-side chapter XP). Optional: enable Google/Facebook OAuth in Supabase dashboard to add live OAuth buttons.

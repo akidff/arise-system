@@ -194,7 +194,7 @@ select{font:inherit;color:var(--ink);background:#0a1020;border:1px solid var(--e
 <div class="grid">
 <div>
 <section><h2>📚 Study log</h2>
-<form id="fs"><input id="sub" list="subs" placeholder="Subject" required><input id="min" type="number" min="1" max="1440" placeholder="Minutes" required style="max-width:100px"><button class="go">Add</button></form>
+<form id="fs"><input id="sub" list="subs" placeholder="Subject" required><input id="min" type="number" min="0.1" max="1440" step="any" placeholder="Amount" required style="max-width:96px"><select id="min-unit" aria-label="Time unit" style="max-width:68px"><option value="min">min</option><option value="hr">hr</option></select><button class="go">Add</button></form>
 <datalist id="subs"></datalist><ul id="sessions"></ul></section>
 <section><h2>🎯 <span id="tasks-title">Today’s goals</span></h2>
 <form id="ft"><input id="task" placeholder="Add a goal for the day" required><button class="go">Add</button></form><ul id="tasks"></ul></section>
@@ -235,9 +235,9 @@ const studied=d=>d.s.reduce((a,x)=>a+Number(x.min),0);
 function chXpOn(dayStr){const m=store.setup?.syllabus?.awardedCh;if(!m||typeof m!='object')return 0;let n=0;for(const id in m)if(m[id]===dayStr)n++;return n*25}
 function chXpAll(){const m=store.setup?.syllabus?.awardedCh;return(m&&typeof m=='object')?Object.keys(m).length*25:0}
 function xpDay(k){const d=store[k];if(!d)return 0;const c=setup(),now=k=='d'+localToday(),g=now?c.goal:d.goal??c.goal,hn=now?c.habits.length:d.hn??c.habits.length;
-  const m=studied(d),t=d.k.filter(x=>x.done).length,h=d.h.length,n=d.note?.trim()?1:0;
-  const q=d.q||[],off=(now?c.off:d.off)||[],hc=now?c.habits.filter(x=>d.h.includes(x.id)).length:h,all=(off.length<2||hn>0)&&(off.includes('study')||m>=g||q.includes('study'))&&(off.includes('tasks')||d.k.length&&t==d.k.length||q.includes('tasks'))&&hc>=hn;
-  return Math.min(m,420)+t*15+h*20+n*20+(all?50:0)}
+  const m=Math.max(0,studied(d)||0),t=(d.k||[]).filter(x=>x&&x.done).length,h=(d.h||[]).length,n=d.note?.trim()?1:0;
+  const q=d.q||[],off=(now?c.off:d.off)||[],hc=now?c.habits.filter(x=>(d.h||[]).includes(x.id)).length:h,all=(off.length<2||hn>0)&&(off.includes('study')||m>=g||q.includes('study'))&&(off.includes('tasks')||(d.k||[]).length&&t==d.k.length||q.includes('tasks'))&&hc>=hn;
+  return Math.max(0,Math.min(m,420)+t*15+h*20+n*20+(all?50:0))}
 function level(){let x=days().reduce((a,k)=>a+xpDay(k),0)+chXpAll(),L=1,need=100;while(x>=need){x-=need;L++;need+=50}return{L,x,need}}
 const RANKS=[[1,'Bronze','🥉'],[5,'Silver','🥈'],[10,'Gold','🥇'],[15,'Platinum','💠'],[20,'Diamond','💎'],[30,'Master','🔮'],[40,'Grandmaster','👑'],[50,'Immortal','🔱']];
 const rankOf=L=>RANKS.filter(r=>L>=r[0]).pop();
@@ -360,14 +360,14 @@ $('app').addEventListener('click',e=>{
   if(key=='target'){editSetup(c=>c.targets=targets(c).filter((_,i)=>i!=id));return}
   if(key=='off'){editSetup(c=>c.off=[...(c.off||[]),id]);return}
   if(key=='habit')editSetup(c=>c.habits=c.habits.filter(h=>h.id!=id));
-  else editDay(v=>v[key]=v[key].filter(x=>x.id!=id));
+  else{if(key=='s'&&id==window.ARISE_EDITING_ID)window.ARISE_RESET_EDIT?.();editDay(v=>v[key]=v[key].filter(x=>x.id!=id))}
 });
 $('app').addEventListener('change',e=>{
   const t=e.target.dataset.task,h=e.target.dataset.habit,on=e.target.checked;
-  if(t)editDay(v=>v.k.find(x=>x.id==t).done=on);
+  if(t)editDay(v=>{const x=v.k.find(i=>i.id==t);if(x)x.done=on});
   const qk=e.target.dataset.quest;if(qk)editDay(v=>v.q=on?[...(v.q||[]),qk]:(v.q||[]).filter(x=>x!=qk));
-  if(h)editDay(v=>v.h=on?[...v.h,h]:v.h.filter(x=>x!=h));
-  const tg=e.target.dataset.target;if(tg)editSetup(c=>{const a=targets(c);a[tg]=e.target.value.trim()||a[tg];c.targets=a});
+  if(h)editDay(v=>v.h=on?[...new Set([...v.h,h])]:v.h.filter(x=>x!=h));
+  const tg=e.target.dataset.target;if(tg!=null)editSetup(c=>{const a=targets(c);if(a[tg]!==undefined)a[tg]=e.target.value.trim()||a[tg];c.targets=a});
   if(e.target.id=='goal'&&+e.target.value>0){const minsVal=Math.round(e.target.value*60);if(isToday(date))editSetup(c=>c.g2=minsVal);else editDay(v=>v.goal=minsVal)}
 });
 $('app').addEventListener('click',e=>{
@@ -379,7 +379,7 @@ let timer,noteDate;
 const saveNote=()=>{if(!timer)return;clearTimeout(timer);timer=null;const v=JSON.parse(JSON.stringify(day(noteDate)));v.note=$('note').value;save('d'+noteDate,v)};
 $('note').oninput=()=>{clearTimeout(timer);noteDate=date;timer=setTimeout(saveNote,800)};
 $('note').onblur=saveNote;
-const go=d=>{if(!d)return;const target=clampDate(d);if(target===date&&!calOpen)return;saveNote();if(document.activeElement===$('note'))$('note').blur();date=target;calYear=+date.slice(0,4);calMonth=+date.slice(5,7)-1;openCal(false);render()};
+const go=d=>{if(!d)return;const target=clampDate(d);if(target===date&&!calOpen)return;saveNote();if(document.activeElement===$('note'))$('note').blur();window.ARISE_RESET_EDIT?.();date=target;calYear=+date.slice(0,4);calMonth=+date.slice(5,7)-1;openCal(false);render()};
 $('prev').onclick=()=>go(shift(date,-1));
 $('next').onclick=()=>{if(date<localToday())go(shift(date,1))};
 $('date-trigger').onclick=e=>{e.stopPropagation();openCal(!calOpen)};
@@ -431,7 +431,7 @@ addEventListener('pointerup',e=>{for(let i=0;i<14;i++)spark(e.clientX,e.clientY,
 const app=$('app'),el=h=>{const t=document.createElement('template');t.innerHTML=h;return t.content.firstElementChild},q=x=>document.querySelector(x),sec=i=>$(i).closest('section');
 const timer=el('<section id="timer"><h2>Focus timer</h2><div class="row" id="modes"><button type="button" data-len="25">25/5</button><button type="button" data-len="50">50/10</button><button type="button" data-len="0">Stopwatch</button><input id="custom" type="number" min="1" max="240" placeholder="Custom min"></div><input id="tsub" list="subs" placeholder="Subject"><div class="big" id="clock">25:00</div><div class="row"><button type="button" class="go" id="tgo">Start</button><button type="button" id="tlog">Finish and log</button><button type="button" id="treset">Reset</button></div><small id="tmsg">Space starts or pauses.</small></section>');
 const heat=el('<section><h2>30-day consistency</h2><div id="heat"></div></section>');
-const set=el('<section><h2>Settings</h2><b>Theme</b><div class="row" id="themes"></div><b>Backup</b><div class="row"><button type="button" id="exp">Download backup</button><label>Restore <input type="file" id="imp" accept=".json"></label></div><small id="bmsg"></small></section>');
+const set=el('<section><h2>Settings</h2><b>Theme</b><div class="row" id="themes"></div><b>Backup</b><div class="row"><button type="button" id="exp">Download JSON</button><button type="button" id="exp-csv">Export CSV</button><label>Restore <input type="file" id="imp" accept=".json"></label></div><small id="bmsg"></small></section>');
 const bento=el('<div class="bento"></div>');bento.append(sec('quests'),sec('tasks'),sec('sessions'),sec('week'));
 const bar=el('<div id="tabs"></div>');
 const show=n=>{app.querySelectorAll('[data-page]').forEach(e=>e.style.display=e.dataset.page==n?'':'none');[...bar.children].forEach(b=>b.classList.toggle('go',b.textContent==n))};
@@ -440,35 +440,39 @@ app.before(bar);
 $('total').before(el('<svg id="ring" viewBox="0 0 36 36" aria-label="Daily goal progress"><circle cx="18" cy="18" r="15.9"/><circle id="arc" cx="18" cy="18" r="15.9" pathLength="100"/></svg>'));
 $('task').after(el('<select id="diff" aria-label="Difficulty"><option value="10">Easy +10</option><option value="20" selected>Medium +20</option><option value="35">Hard +35</option></select>'));
 $('ft').onsubmit=e=>{e.preventDefault();const text=$('task').value.trim(),xp=+$('diff').value;if(text)editDay(v=>v.k.push({id:uid(),text,done:false,xp}));$('task').value=''};
-const bx=xpDay;xpDay=k=>store[k]?bx(k)+store[k].k.reduce((a,x)=>a+(x.done?(Number(x.xp)||15)-15:0),0):0;
+const bx=xpDay;xpDay=k=>store[k]?Math.max(0,bx(k)+(store[k].k||[]).reduce((a,x)=>a+(x&&x.done?(Math.max(0,Math.min(35,Number(x.xp)||15))-15):0),0)):0;
 let editing=null;
-$('fs').onsubmit=e=>{e.preventDefault();const sub=$('sub').value.trim(),min=Math.round(+$('min').value);if(!sub||!(min>0))return;const id=editing;editing=null;editDay(v=>{const i=v.s.findIndex(x=>x.id==id);if(i<0)v.s.push({id:uid(),sub,min});else v.s[i]={id,sub,min}});e.target.reset();e.target.querySelector('.go').textContent='Add'};
-$('sessions').addEventListener('click',e=>{const x=day(date).s.find(x=>x.id==e.target.dataset.edit);if(!x)return;editing=x.id;$('sub').value=x.sub;$('min').value=x.min;$('fs').querySelector('.go').textContent='Save';$('sub').focus()});
+window.ARISE_EDITING_ID=null;
+window.ARISE_RESET_EDIT=()=>{editing=null;window.ARISE_EDITING_ID=null;const btn=$('fs')?.querySelector('.go');if(btn)btn.textContent='Add'};
+$('fs').onsubmit=e=>{e.preventDefault();const sub=$('sub').value.trim(),raw=+$('min').value,unit=document.getElementById('min-unit')?.value||'min',min=unit==='hr'?Math.round(raw*60):Math.round(raw);if(!sub||!(min>0))return;const id=editing;window.ARISE_RESET_EDIT();editDay(v=>{const i=v.s.findIndex(x=>x.id==id);if(i<0)v.s.push({id:uid(),sub,min});else v.s[i]={...v.s[i],id,sub,min}});e.target.reset()};
+$('sessions').addEventListener('click',e=>{const x=day(date).s.find(x=>x.id==e.target.dataset.edit);if(!x)return;editing=x.id;window.ARISE_EDITING_ID=x.id;$('sub').value=x.sub;$('min').value=x.min;const u=document.getElementById('min-unit');if(u)u.value='min';$('fs').querySelector('.go').textContent='Save';$('sub').focus()});
 let T={len:25,f:25,run:0,acc:0,brk:0,sub:''};
 try{Object.assign(T,JSON.parse(localStorage.getItem('arise-timer')))}catch(e){}
 const secs=()=>Math.floor((T.acc+(T.run?Date.now()-T.run:0))/1000);
 const put=o=>{Object.assign(T,o);try{localStorage.setItem('arise-timer',JSON.stringify(T))}catch(e){}tick()};
 const idle=len=>put({len,f:len,run:0,acc:0,brk:0});
-const log=()=>{const s=secs(),min=Math.floor((T.len?Math.min(s,T.len*60):s)/60);if(T.brk||min<1)return;const d=iso(new Date()),v=JSON.parse(JSON.stringify(day(d))),c=setup();v.s.push({id:uid(),sub:T.sub.trim()||'Focus',min,t:1});v.goal=c.goal;v.hn=c.habits.length;v.off=c.off||[];save('d'+d,v);$('tmsg').textContent=`Logged ${min} min.`};
+let logging=false;
+const log=()=>{if(logging)return false;const s=secs(),min=Math.min(240,Math.floor((T.len?Math.min(s,T.len*60):s)/60));if(T.brk)return false;if(min<1){$('tmsg').textContent='Study at least 1 minute before logging.';return false}logging=true;try{const d=localToday(),v=JSON.parse(JSON.stringify(day(d))),c=setup();v.s.push({id:uid(),sub:T.sub.trim()||'Focus',min,t:1});v.goal=c.goal;v.hn=c.habits.length;v.off=c.off||[];save('d'+d,v);$('tmsg').textContent=`Logged ${min} min.`;return true}finally{logging=false}};
 function tick(){const s=secs(),left=T.len?Math.max(0,T.len*60-s):s;
  $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  $('tgo').textContent=T.run?'Pause':'Start';
- $('modes').querySelectorAll('button').forEach(b=>b.classList.toggle('go',+b.dataset.len==T.f));
+ $('modes').querySelectorAll('button[data-len]').forEach(b=>b.classList.toggle('go',+b.dataset.len==T.f));
  if(T.run&&T.len&&!left&&!app.disabled){if(T.brk){idle(T.f);$('tmsg').textContent='Break over.'}else{log();if(T.len==25||T.len==50)put({len:T.len==25?5:10,brk:1,run:Date.now(),acc:0});else idle(T.len)}}}
 const toggle=()=>put(T.run?{acc:T.acc+Date.now()-T.run,run:0}:{run:Date.now()});
 const busyT=()=>{if(T.run||T.acc){$('tmsg').textContent='Finish or reset the timer first.';return true}};
 $('modes').onclick=e=>{const l=e.target.dataset.len;if(l!=null&&!busyT())idle(+l)};
 $('custom').onchange=e=>{const n=Math.round(+e.target.value);if(n>0&&!busyT())idle(Math.min(n,240))};
 $('tsub').value=T.sub;$('tsub').oninput=e=>put({sub:e.target.value});
-$('tgo').onclick=toggle;$('tlog').onclick=()=>{log();idle(T.f)};$('treset').onclick=()=>idle(T.f);
+$('tgo').onclick=toggle;$('tlog').onclick=()=>{log();idle(T.f)};$('treset').onclick=()=>{idle(T.f);$('tmsg').textContent='Timer reset.'};
 addEventListener('keydown',e=>{if(e.code!='Space'||e.repeat||app.disabled||e.target.closest('input,textarea,select,button'))return;e.preventDefault();toggle()});
 setInterval(tick,500);
 const themes={'Hunter Blue':'','Shadow Purple':'hue-rotate(55deg)','Crimson Gate':'hue-rotate(140deg)','Clean OLED Dark':''};
-const theme=n=>{if(!(n in themes))n='Hunter Blue';document.documentElement.style.filter=themes[n];document.body.classList.toggle('oled',n=='Clean OLED Dark');try{localStorage.setItem('arise-theme',n)}catch(e){}};
+const theme=n=>{if(!(n in themes))n='Hunter Blue';const sb=document.getElementById('silk-bg');if(sb)sb.style.filter=themes[n];document.documentElement.style.filter='';document.body.classList.toggle('oled',n=='Clean OLED Dark');try{localStorage.setItem('arise-theme',n)}catch(e){}};
 Object.keys(themes).forEach(n=>{const b=el(`<button type="button">${n}</button>`);b.onclick=()=>theme(n);$('themes').append(b)});
 try{theme(localStorage.getItem('arise-theme'))}catch(e){}
-$('exp').onclick=async()=>{const data=JSON.stringify(store),filename='arise-backup-'+iso(new Date())+'.json';try{if(window.claude){const dl=await window.claude.use('downloads');if(!dl)throw 0;await dl.save({filename,data})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}catch(e){$('bmsg').textContent='Download did not finish.'}};
-$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const ok=Object.entries(JSON.parse(await f.text())).filter(([k,v])=>v&&(k=='setup'?Array.isArray(v.habits):/^d\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(v.s)&&Array.isArray(v.k)&&Array.isArray(v.h)));if(!ok.length)throw 0;for(const[k,v]of ok){if(v.g2)v.g2=Number(v.g2)||420;save(k,v)}$('bmsg').textContent=`Restored ${ok.length} records. Matching dates were replaced.`}catch(x){$('bmsg').textContent='That file is not an Arise backup.'}e.target.value=''};
+$('exp').onclick=async()=>{const data=JSON.stringify(store),filename='arise-backup-'+localToday()+'.json';try{if(window.claude){const dl=await window.claude.use('downloads');if(!dl)throw 0;await dl.save({filename,data,type:'application/json'})}else{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}$('bmsg').textContent='JSON backup downloaded.'}catch(e){$('bmsg').textContent='Download did not finish.'}};
+$('exp-csv').onclick=()=>{try{const rows=[['date','subject','minutes','verified']];Object.keys(store).filter(k=>/^d\d{4}-\d\d-\d\d$/.test(k)).sort().forEach(k=>{(store[k].s||[]).forEach(s=>{rows.push([k.slice(1),'"'+String(s.sub||'').replace(/"/g,'""')+'"',Number(s.min)||0,s.t?'yes':'no'])})});const csv=rows.map(r=>r.join(',')).join('\n'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='arise-study-log-'+localToday()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);$('bmsg').textContent='CSV exported.'}catch(e){$('bmsg').textContent='CSV export failed.'}};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw 0;const ok=Object.entries(parsed).filter(([k,v])=>v&&typeof v==='object'&&(k=='setup'?Array.isArray(v.habits):/^d\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(v.s)&&Array.isArray(v.k)&&Array.isArray(v.h)));if(!ok.length)throw 0;for(const[k,v]of ok){if(k!=='setup')v.s=v.s.map(x=>({...x,min:Math.max(1,Math.min(240,Math.round(Number(x.min)||0)))})).filter(x=>x.sub&&x.min>0);if(v.g2)v.g2=Math.max(30,Math.min(960,Number(v.g2)||120));save(k,v)}$('bmsg').textContent=`Restored ${ok.length} records. Matching dates were replaced.`}catch(x){$('bmsg').textContent='That file is not a valid Arise backup.'}e.target.value=''};
 $('notes').before(el('<input id="find" type="search" placeholder="Search past notes" aria-label="Search past notes">'));
 const find=()=>{const s=$('find').value.toLowerCase();[...$('notes').children].forEach(li=>li.style.display=li.textContent.toLowerCase().includes(s)?'':'none')};
 $('find').oninput=find;
