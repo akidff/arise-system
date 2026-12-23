@@ -21,11 +21,17 @@ revoke all on table public.admin_users from public, anon, authenticated;
 
 -- 2. Tiny boolean check RPC for showing/hiding the Admin tab in UI
 create or replace function public.is_me_admin() returns boolean
-language sql stable security definer set search_path = public, pg_temp as $$
-  select exists (
-    select 1 from public.admin_users where user_id = (select auth.uid())
-  )
-$$;
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    return false;
+  end if;
+  return exists (
+    select 1 from public.admin_users where user_id = v_uid
+  );
+end $$;
 
 revoke execute on function public.is_me_admin() from public, anon;
 grant execute on function public.is_me_admin() to authenticated;
@@ -47,8 +53,8 @@ declare
   v_daily jsonb := '[]'::jsonb;
   v_flags jsonb := '[]'::jsonb;
 begin
-  -- STRICT FIRST-LINE ADMIN CHECK
-  if not exists (
+  -- STRICT FIRST-LINE AUTH + ADMIN CHECK
+  if (select auth.uid()) is null or not exists (
     select 1 from public.admin_users where user_id = (select auth.uid())
   ) then
     raise exception 'Unauthorized';
@@ -179,10 +185,14 @@ create or replace function public.admin_set_leaderboard_visibility(
 ) returns boolean
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if not exists (
+  if (select auth.uid()) is null or not exists (
     select 1 from public.admin_users where user_id = (select auth.uid())
   ) then
     raise exception 'Unauthorized';
+  end if;
+
+  if trim(coalesce(target_username, '')) !~ '^[a-zA-Z0-9_]{3,24}$' then
+    raise exception 'Invalid username';
   end if;
 
   update public.profiles

@@ -147,7 +147,7 @@
         </div>
         <div class="prof-field">
           <label for="un">Username</label>
-          <input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-z0-9_]{3,20}" required>
+          <input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" required>
         </div>
         <div class="prof-field">
           <label for="tr">Study Track</label>
@@ -262,17 +262,30 @@
       };
     }
 
-    // Save Profile handler (Supabase extended cols + safe fallback to setup.profileMeta)
+    // Save Profile handler (submit-locked + Supabase extended cols + safe fallback to setup.profileMeta)
+    let savingProfile = false;
     pf.onsubmit = async e => {
       e.preventDefault();
+      if (savingProfile) return;
       const tr = $('tr').value;
       const grp = needsGroup(tr) ? $('grp').value : '';
       const yr = needsGroup(tr) ? $('tyr').value : '';
       const bio = $('bio').value.trim().slice(0, 160);
       const dn = $('dn').value.trim().slice(0, 40);
       const un = $('un').value.trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,24}$/.test(un)) {
+        const msg = 'Username must be 3–24 letters, numbers, or underscores.';
+        $('pm').textContent = msg;
+        window.ARISE_TOAST(msg, true);
+        return;
+      }
       const pub = $('pub').checked;
-      const avatar = draftAvatar !== null ? draftAvatar : (profile.avatar_url || localMeta().avatar_url || '');
+      const avatar = safeImgUrl(draftAvatar !== null ? draftAvatar : (profile.avatar_url || localMeta().avatar_url || ''));
+
+      savingProfile = true;
+      const saveBtn = pf.querySelector('button[type="submit"]');
+      if (saveBtn) saveBtn.disabled = true;
+      try {
 
       const updated = {
         ...profile,
@@ -315,7 +328,7 @@
           error = core.error;
         }
         if (error) {
-          const msg = error.code === '23505' ? 'That username is already taken.' : error.message;
+          const msg = error.code === '23505' ? 'That username is already taken.' : 'Could not save profile. Please check your entries.';
           $('pm').textContent = msg;
           window.ARISE_TOAST(msg, true);
           return;
@@ -338,12 +351,16 @@
       syncAvatarUI();
       renderSidebarMe();
       const okMsg = fallbackUsed
-        ? 'Profile saved! Run profile_upgrade.sql in Supabase to share photo & bio publicly.'
+        ? 'Profile saved! Run security_lockdown.sql in Supabase to share photo & bio publicly.'
         : 'Profile saved.';
       $('pm').textContent = okMsg;
       window.ARISE_TOAST(fallbackUsed ? 'Profile saved (run SQL for public photo).' : 'Profile saved.');
       window.dispatchEvent(new CustomEvent('arise:profile-updated', { detail: profile }));
       if (sb) refreshLeaderboard();
+      } finally {
+        savingProfile = false;
+        if (saveBtn) saveBtn.disabled = false;
+      }
     };
 
     // === Leaderboard Track Filter + Avatar Rendering ===
@@ -449,9 +466,9 @@
       }
       const liveEl = document.getElementById('live');
       if (liveEl) {
-        const w = lbCache.findIndex(r => r.me);
+        const w = rows.findIndex(r => r.me);
         if (w >= 0) {
-          liveEl.innerHTML = `<div class="big">#${w + 1}</div>${behind(lbCache, w)}`;
+          liveEl.innerHTML = `<div class="big">#${w + 1}</div>${behind(rows, w)}`;
         }
       }
     }
@@ -515,7 +532,19 @@
         const u = await window.claude.use('user');
         const id = await u.id();
         profile.user_id = id;
-        const { data } = await window.sb.from('profiles').select('*').eq('user_id', id).maybeSingle();
+        let { data, error: pErr } = await window.sb
+          .from('profiles')
+          .select('user_id,username,display_name,track,study_group,target_year,bio,avatar_url,public')
+          .eq('user_id', id)
+          .maybeSingle();
+        if (pErr && (pErr.code === '42703' || pErr.code === 'PGRST204')) {
+          const coreRes = await window.sb
+            .from('profiles')
+            .select('user_id,username,display_name,track,public')
+            .eq('user_id', id)
+            .maybeSingle();
+          data = coreRes.data;
+        }
         if (data) {
           profile = {
             ...profile,

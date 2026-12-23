@@ -111,7 +111,7 @@
           <label for="uname">Username (@handle)</label>
           <div class="cg-input-wrap">
             <span class="cg-ic">${IC_USER}</span>
-            <input id="uname" type="text" placeholder="e.g. arif_hsc" pattern="[a-z0-9_]{3,20}" autocomplete="username">
+            <input id="uname" type="text" placeholder="e.g. arif_hsc" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username">
           </div>
         </div>
 
@@ -189,7 +189,8 @@
     if (/different credential|linked|identity.*already/.test(raw)) return 'This email is already linked to another sign-in method. Use that provider instead.';
     if (/popup.*closed|cancelled|access_denied/.test(raw)) return 'Sign-in was cancelled before completing.';
     if (/network|fetch/.test(raw)) return 'Network error. Check your internet connection and try again.';
-    return err?.message || 'Something went wrong. Please try again.';
+    if (raw.length > 140 || /sql|postgres|relation |column |stack|syntax error|pgrst|jwt/i.test(raw)) return 'Something went wrong. Please try again.';
+    return String(err?.message || 'Something went wrong. Please try again.');
   };
 
   // Show/hide OAuth errors returned in URL hash/query after redirect
@@ -341,7 +342,15 @@
         return;
       }
       if (data?.url) {
-        window.location.assign(data.url);
+        try {
+          const parsed = new URL(data.url);
+          const expectedOrigin = new URL(cfg.url).origin;
+          if (parsed.protocol === 'https:' && parsed.origin === expectedOrigin) {
+            window.location.assign(parsed.toString());
+            return;
+          }
+        } catch (e) {}
+        setMsg('Could not safely start social sign-in. Please use email/password for now.', 'err');
         return;
       }
       setMsg(`${niceName} sign-in could not be started. Please use email/password for now.`, 'err');
@@ -374,8 +383,8 @@
 
     if (mode === 'signup') {
       const uname = (g('uname').value || '').trim().toLowerCase();
-      if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) {
-        setMsg('Username must be 3–20 lowercase letters, numbers, or underscores.', 'err');
+      if (uname && !/^[a-z0-9_]{3,24}$/.test(uname)) {
+        setMsg('Username must be 3–24 letters, numbers, or underscores.', 'err');
         g('uname').focus();
         return;
       }
@@ -489,6 +498,7 @@
   const leave = async () => {
     // Strictly wipe ALL in-memory & user-scoped cached storage before switching users
     try { if (typeof window.ARISE_WIPE_MEMORY === 'function') window.ARISE_WIPE_MEMORY(); } catch (e) {}
+    try { if (typeof window.ARISE_WIPE_ADMIN === 'function') window.ARISE_WIPE_ADMIN(); } catch (e) {}
     clearAllUserStorage();
     activeUid = null;
     current = null;

@@ -110,6 +110,7 @@
   let accMs = 0;
   let rafInterval = null;
   let finished = false;
+  let ratingLocked = false;
 
   const elapsedMs = () => accMs + (running ? Date.now() - startedAt : 0);
   const fmtClock = sec => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
@@ -152,8 +153,9 @@
       subId: String(subId || ''),
       chId: String(chId || '')
     };
-    running = false; startedAt = 0; accMs = 0; finished = false;
+    running = false; startedAt = 0; accMs = 0; finished = false; ratingLocked = false;
     stopLoop();
+    rateBox.querySelectorAll('[data-rc-rate]').forEach(b => b.disabled = false);
     g('rc-topic-title').textContent = ctx.chTitle ? `${ctx.subName} · ${ctx.chTitle}` : ctx.subName;
     noteEl.value = '';
     autoExpand();
@@ -229,11 +231,14 @@
 
   // Save private recall rating, brain dump note, spaced repetition date & Bonus XP
   rateBox.addEventListener('click', e => {
+    if (ratingLocked) return;
     const btn = e.target.closest('[data-rc-rate]');
     if (!btn) return;
     const rating = btn.dataset.rcRate;
     const meta = RATING_META[rating];
     if (!meta) return;
+    ratingLocked = true;
+    rateBox.querySelectorAll('[data-rc-rate]').forEach(b => b.disabled = true);
 
     const t = todayStr();
     const nextDue = shift(t, meta.days);

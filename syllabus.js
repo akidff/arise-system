@@ -825,10 +825,17 @@
     else loadGroupSyllabus(selectedGroup, true);
   };
 
+  const PRIO_SET = new Set(['weak', 'normal', 'confident']);
+  const safePrio = p => PRIO_SET.has(p) ? p : 'normal';
+  const safeSel = v => (window.CSS && CSS.escape) ? CSS.escape(String(v)) : String(v).replace(/["\\]/g, '\\$&');
+  let addSubjLock = false, addExamLock = false, planGenLock = false;
+
   document.getElementById('syl-add-subj').onsubmit = e => {
     e.preventDefault();
-    const name = document.getElementById('syl-subj-name').value.trim();
+    if (addSubjLock) return;
+    const name = document.getElementById('syl-subj-name').value.trim().slice(0, 80);
     if (!name) return;
+    addSubjLock = true;
     const id = uid();
     updateSetup(c => {
       if (!c.syllabus) c.syllabus = { subjects: [], awardedCh: {} };
@@ -843,6 +850,7 @@
     e.target.reset();
     window.ARISE_REFRESH_TIMER_PICKER?.();
     toast(`${name} যোগ করা হয়েছে।`);
+    setTimeout(() => { addSubjLock = false; }, 300);
   };
 
   page.addEventListener('click', e => {
@@ -882,9 +890,10 @@
     const bAdd = e.target.closest('[data-bulk-add]');
     if (bAdd) {
       const id = bAdd.dataset.bulkAdd;
-      const ta = page.querySelector(`[data-bulk-ta="${id}"]`);
-      const lines = (ta?.value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const ta = page.querySelector(`[data-bulk-ta="${safeSel(id)}"]`);
+      const lines = (ta?.value || '').split(/\r?\n/).map(l => l.trim().slice(0, 120)).filter(Boolean).slice(0, 60);
       if (!lines.length) return;
+      bAdd.disabled = true;
       updateSetup(c => {
         const sub = c.syllabus.subjects.find(x => x.id === id);
         if (!sub) return;
@@ -996,10 +1005,12 @@
 
   document.getElementById('exam-form').onsubmit = e => {
     e.preventDefault();
-    const title = document.getElementById('ex-title').value.trim();
+    if (addExamLock) return;
+    const title = document.getElementById('ex-title').value.trim().slice(0, 80);
     const dt = document.getElementById('ex-date').value;
-    const capPerDay = Math.max(0.5, Number(document.getElementById('ex-cap').value) || 2);
-    if (!title || !dt) return;
+    const capPerDay = Math.max(0.5, Math.min(20, Number(document.getElementById('ex-cap').value) || 2));
+    if (!title || !dt || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
+    addExamLock = true;
     const subjectIds = [...document.querySelectorAll('#ex-subjs input:checked')].map(i => i.value);
     const id = uid();
     updateSetup(c => {
@@ -1009,9 +1020,15 @@
     e.target.reset();
     document.getElementById('ex-cap').value = '2';
     toast(`পরীক্ষা "${title}" যোগ করা হয়েছে।`);
+    setTimeout(() => { addExamLock = false; }, 350);
   };
 
-  document.getElementById('plan-gen').onclick = () => generatePlan(document.getElementById('plan-exam-sel').value);
+  document.getElementById('plan-gen').onclick = () => {
+    if (planGenLock) return;
+    planGenLock = true;
+    generatePlan(document.getElementById('plan-exam-sel').value);
+    setTimeout(() => { planGenLock = false; }, 400);
+  };
   document.getElementById('plan-resched').onclick = rescheduleMissed;
 
   function renderDashWidget() {
@@ -1085,13 +1102,13 @@
         const drawer = showHist ? `<div class="rc-hist-drawer">${hist.length ? hist.map(h => `<div class="rc-hist-entry"><div class="rc-hist-meta"><span>${esc(h.date)}</span><span class="pace-pill ${rm[h.rating]?.pace || 'pace-warn'}" style="padding:1px 6px;font-size:.66rem">${esc(rm[h.rating]?.label || h.rating)}</span><span>${Math.max(1, Math.round((Number(h.sec) || 0)))}s</span></div><p>${esc(h.note || '(কোনো নোট লেখা হয়নি)')}</p></div>`).join('') : '<small>এখনো কোনো Recall Note নেই। 2m Recall বাটনে ক্লিক করে শুরু করো!</small>'}</div>` : '';
         return `
         <div class="ch-row ${ch.status === 'done' ? 'is-done' : ''}">
-          <span class="prio-dot prio-${ch.prio || 'normal'}" title="${ch.prio || 'normal'}"></span>
+          <span class="prio-dot prio-${safePrio(ch.prio)}" title="${esc(safePrio(ch.prio))}"></span>
           <span class="ch-title">${esc(ch.title)}</span>
           <select data-ch-status="${esc(sub.id)}:${esc(ch.id)}" aria-label="Status">
             ${STATUS_LIST.map(([k, lb]) => `<option value="${k}" ${ch.status === k ? 'selected' : ''}>${lb}</option>`).join('')}
           </select>
           <select data-ch-prio="${esc(sub.id)}:${esc(ch.id)}" aria-label="Priority">
-            ${PRIO_LIST.map(([k, lb]) => `<option value="${k}" ${(ch.prio || 'normal') === k ? 'selected' : ''}>${lb}</option>`).join('')}
+            ${PRIO_LIST.map(([k, lb]) => `<option value="${k}" ${safePrio(ch.prio) === k ? 'selected' : ''}>${lb}</option>`).join('')}
           </select>
           <div class="ch-actions">
             <button type="button" class="rc-mini-btn" data-open-recall="1" data-rc-sub="${esc(sub.name)}" data-rc-ch="${esc(ch.title)}" data-rc-sid="${esc(sub.id)}" data-rc-cid="${esc(ch.id)}" title="২ মিনিটের অ্যাক্টিভ রিকল">2m Recall</button>
@@ -1106,7 +1123,7 @@
 
       return `
         <div class="subj-card ${isOpen ? 'open' : ''}">
-          <button type="button" class="subj-head" data-toggle-sub="${sub.id}">
+          <button type="button" class="subj-head" data-toggle-sub="${esc(sub.id)}">
             <span class="subj-dot" style="background:${safeColor(sub.color)}"></span>
             <div class="subj-meta">
               <div class="subj-meta-top">
@@ -1119,21 +1136,21 @@
           </button>
           <div class="subj-body">
             <div class="subj-tools">
-              <form data-add-ch="${sub.id}" class="row" style="margin:0;flex:1;min-width:200px">
-                <input placeholder="নতুন অধ্যায় যোগ করো..." required>
+              <form data-add-ch="${esc(sub.id)}" class="row" style="margin:0;flex:1;min-width:200px">
+                <input placeholder="নতুন অধ্যায় যোগ করো..." maxlength="120" required>
                 <button class="go" type="submit">Add</button>
               </form>
               <div class="row" style="margin:0">
-                <button type="button" data-bulk-toggle="${sub.id}">Bulk Add</button>
-                <button type="button" data-ren-sub="${sub.id}">Rename</button>
-                <button type="button" class="x" data-del-sub="${sub.id}">Delete</button>
+                <button type="button" data-bulk-toggle="${esc(sub.id)}">Bulk Add</button>
+                <button type="button" data-ren-sub="${esc(sub.id)}">Rename</button>
+                <button type="button" class="x" data-del-sub="${esc(sub.id)}">Delete</button>
               </div>
             </div>
             ${isBulk ? `
               <div class="bulk-box">
                 <small>প্রতি লাইনে একটি করে অধ্যায়ের নাম লেখো:</small>
-                <textarea data-bulk-ta="${sub.id}" placeholder="অধ্যায় ১: ভেক্টর&#10;অধ্যায় ২: গতিবিদ্যা&#10;অধ্যায় ৩: বলবিদ্যা"></textarea>
-                <div><button type="button" class="go" data-bulk-add="${sub.id}">Add All</button></div>
+                <textarea data-bulk-ta="${esc(sub.id)}" placeholder="অধ্যায় ১: ভেক্টর&#10;অধ্যায় ২: গতিবিদ্যা&#10;অধ্যায় ৩: বলবিদ্যা"></textarea>
+                <div><button type="button" class="go" data-bulk-add="${esc(sub.id)}">Add All</button></div>
               </div>` : ''}
             <div class="ch-list">${chRows || '<small>এখনো কোনো অধ্যায় নেই।</small>'}</div>
           </div>
@@ -1155,7 +1172,7 @@
 
     const exSubjs = document.getElementById('ex-subjs');
     exSubjs.innerHTML = syl.subjects.length
-      ? syl.subjects.map(s => `<label><input type="checkbox" value="${s.id}"> ${esc(s.name)}</label>`).join('')
+      ? syl.subjects.map(s => `<label><input type="checkbox" value="${esc(s.id)}"> ${esc(s.name)}</label>`).join('')
       : '<small>আগে বিষয় যোগ করো।</small>';
 
     const exams = getExams().sort((a, b) => a.date.localeCompare(b.date));
@@ -1165,11 +1182,11 @@
         <div class="exam-card">
           <div class="exam-card-top">
             <b>${esc(ex.title)}</b>
-            <button type="button" class="x" data-del-exam="${ex.id}" title="Delete exam">✕</button>
+            <button type="button" class="x" data-del-exam="${esc(ex.id)}" title="Delete exam">✕</button>
           </div>
           <div class="row" style="margin:0;align-items:center;justify-content:space-between">
             <span class="dday-num" style="font-size:1.35rem">${m.dLeft >= 0 ? 'D-' + m.dLeft : 'Passed'}</span>
-            <span class="pace-pill ${m.cls}">${m.health}</span>
+            <span class="pace-pill ${m.cls}">${esc(m.health)}</span>
           </div>
           <small>${esc(fmtShort(ex.date))} · ${m.done}/${m.total} সম্পন্ন · ${m.needed}/দিন (সক্ষমতা ${m.cap}) · ${m.bufferDays} দিন রিভিশন বাফার</small>
         </div>
@@ -1178,7 +1195,7 @@
 
     const sel = document.getElementById('plan-exam-sel');
     const prevSel = sel.value;
-    sel.innerHTML = exams.map(ex => `<option value="${ex.id}">${esc(ex.title)} (${esc(ex.date)})</option>`).join('') || '<option value="">পরীক্ষা নেই</option>';
+    sel.innerHTML = exams.map(ex => `<option value="${esc(ex.id)}">${esc(ex.title)} (${esc(ex.date)})</option>`).join('') || '<option value="">পরীক্ষা নেই</option>';
     if (prevSel && exams.some(ex => ex.id === prevSel)) sel.value = prevSel;
 
     const plan = getPlan();

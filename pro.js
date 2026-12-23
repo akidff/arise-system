@@ -3,7 +3,7 @@ const el=h=>{const t=document.createElement('template');t.innerHTML=h;return t.c
 const card=$('auth')?.firstElementChild;
 if(card&&!card.classList.contains('cg-shell')){const box=el('<div></div>');box.append(...card.childNodes);box.querySelector('h1').remove();
  card.append(el('<div class="show"><img src="arise-logo.png" alt="Arise System"><h2>Study. Earn XP. Climb the ranks.</h2><p>Focus timer, daily quests and a weekly leaderboard.</p></div>'),box);
- $('pw').after(el('<input id="uname" placeholder="Username (new accounts, shown on leaderboard)" pattern="[a-z0-9_]{3,20}" autocomplete="username">'))}
+ $('pw').after(el('<input id="uname" placeholder="Username (new accounts, shown on leaderboard)" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username">'))}
 bar.prepend(el('<div id="brand"><img src="arise-logo.png" alt="Arise System"></div>'));
 const me=el('<div id="me"></div>');bar.append(me);
 $('custom').before(el('<button type="button" data-len="90">90m</button>'));
@@ -11,7 +11,7 @@ const fs=$('fs').onsubmit;$('fs').onsubmit=e=>{const raw=+$('min').value;const u
 const br=render;render=function(){br();const s=day(date).s;$('sessions').querySelectorAll('[data-del="s"]').forEach(b=>{if(s.find(x=>x.id==b.dataset.id)?.t)b.parentNode.querySelector('span').append(' ✓ verified')})};
 const lb=el('<section id="lb" data-page="Leaderboard" style="display:none"><h2>Leaderboard</h2><div class="row" id="lbf"></div><div id="podium" class="podium"></div><div id="standing"></div><div class="tbl"><table><thead><tr><th>Rank</th><th>Hunter</th><th>Tier</th><th>Study</th><th>Streak</th><th>XP</th></tr></thead><tbody id="rows"></tbody></table></div><small>Weeks reset Monday. Top 5 are in the promotion zone. Board XP leaves out the +50 all-clear bonus.</small></section>');
 const live=el('<section data-page="Dashboard"><h2>Live rank this week</h2><div id="live">Set your username in Settings to join.</div></section>');
-const prof=el('<section data-page="Settings" style="display:none"><h2>Profile and privacy</h2><form id="pf" style="flex-direction:column"><input id="dn" placeholder="Display name" maxlength="40" required><input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-z0-9_]{3,20}" required><select id="tr"><option>HSC</option><option>University</option><option>Coding</option><option>Exam Prep</option></select><label><input type="checkbox" id="pub" checked> Appear on public leaderboard</label><button class="go">Save profile</button></form><small id="pm"></small></section>');
+const prof=el('<section data-page="Settings" style="display:none"><h2>Profile and privacy</h2><form id="pf" style="flex-direction:column"><input id="dn" placeholder="Display name" maxlength="40" required><input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" required><select id="tr"><option>HSC</option><option>University</option><option>Coding</option><option>Exam Prep</option></select><label><input type="checkbox" id="pub" checked> Appear on public leaderboard</label><button class="go">Save profile</button></form><small id="pm"></small></section>');
 app.append(lb,prof);app.querySelector('.bento').before(live);
 const tab=el('<button type="button">Leaderboard</button>');tab.onclick=()=>{app.querySelectorAll('[data-page]').forEach(e=>e.style.display=e.dataset.page=='Leaderboard'?'':'none');bar.querySelectorAll('button').forEach(b=>b.classList.toggle('go',b==tab));load()};
 bar.querySelectorAll('button')[1].after(tab);
@@ -19,7 +19,8 @@ bar.addEventListener('click',e=>{if(e.target!=tab)tab.classList.remove('go')});
 const lv=x=>{let L=1,n=100;while(x>=n){x-=n;L++;n+=50}return L};
 let mode='Week';
 const since=m=>{const d=new Date();if(m=='All time')return '2000-01-01';if(m!='Today')d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
-const get=async m=>{const{data,error}=await sb.rpc('leaderboard',{since:since(m)});if(error)throw error;return data};
+const tfOf=m=>m=='Today'?'today':m=='All time'?'all_time':'week';
+const get=async m=>{let{data,error}=await sb.rpc('get_leaderboard',{timeframe:tfOf(m),track_filter:'all'});if(error)throw error;return(data||[]).map(r=>({...r,me:!!(r.is_current_user??r.me)}))};
 const who=r=>`${esc(r.display_name)}<br><small>@${esc(r.username)}</small>`;
 const behind=(rows,i)=>i>0?`${rows[i-1].xp-rows[i].xp+1} XP to pass #${i} @${esc(rows[i-1].username)}`:'You are in the lead';
 async function load(){if(window.ARISE_LB_ACTIVE)return window.ARISE_LB_REFRESH?.();try{
@@ -32,12 +33,13 @@ async function load(){if(window.ARISE_LB_ACTIVE)return window.ARISE_LB_REFRESH?.
  const i=rows.findIndex(r=>r.me);$('standing').innerHTML=i<0?'Save a profile in Settings to see your standing.':`Your standing: <b class="num">#${i+1}</b>. ${behind(rows,i)}.`;
 }catch(e){$('standing').textContent='Could not load the leaderboard.'}}
 ['Today','Week','All time','My league'].forEach(m=>{const b=el(`<button type="button">${m}</button>`);if(m==mode)b.className='go';b.onclick=()=>{mode=m;[...$('lbf').children].forEach(c=>c.classList.toggle('go',c==b));load()};$('lbf').append(b)});
-const put=async p=>{const{error}=await sb.from('profiles').upsert(p);$('pm').textContent=error?(error.code=='23505'?'That username is taken.':error.message):'Profile saved.';if(!error)load()};
+let putBusy=false;
+const put=async p=>{if(putBusy)return;putBusy=true;try{const{error}=await sb.from('profiles').upsert({...p,username:String(p.username||'').trim().toLowerCase()});$('pm').textContent=error?(error.code=='23505'?'That username is taken.':'Could not save profile.'):'Profile saved.';if(!error)load()}finally{putBusy=false}};
 if(sb){let id;
  $('pf').onsubmit=e=>{e.preventDefault();put({user_id:id,username:$('un').value,display_name:$('dn').value.trim(),track:$('tr').value,public:$('pub').checked})};
- window.claude.use('user').then(async u=>{id=await u.id();const{data}=await sb.from('profiles').select('*').eq('user_id',id).maybeSingle();
+ window.claude.use('user').then(async u=>{id=await u.id();const{data}=await sb.from('profiles').select('user_id,username,display_name,track,public').eq('user_id',id).maybeSingle();
   if(data){$('dn').value=data.display_name;$('un').value=data.username;$('tr').value=data.track;$('pub').checked=data.public}
-  else{const{data:a}=await sb.auth.getUser(),n=a?.user?.user_metadata?.username;if(n&&/^[a-z0-9_]{3,20}$/.test(n))await put({user_id:id,username:n,display_name:n})}
+  else{const{data:a}=await sb.auth.getUser(),n=String(a?.user?.user_metadata?.username||'').toLowerCase();if(/^[a-z0-9_]{3,24}$/.test(n))await put({user_id:id,username:n,display_name:n})}
   load()});
  setInterval(()=>{if(!document.hidden&&id)load()},60000)}
 render();

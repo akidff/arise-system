@@ -132,8 +132,12 @@
     adminPage.querySelector('#adm-refresh').addEventListener('click', loadStats);
     adminPage.addEventListener('click', async e => {
       const b = e.target.closest('[data-mod-user]');
-      if (!b) return;
-      const uname = b.dataset.modUser;
+      if (!b || b.disabled) return;
+      const uname = String(b.dataset.modUser || '').trim();
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(uname)) {
+        toast('Invalid username.', true);
+        return;
+      }
       const nextVis = b.dataset.modNext === 'true';
       b.disabled = true;
       try {
@@ -143,16 +147,25 @@
         });
         if (error) throw error;
         toast(nextVis ? `@${uname} restored to Leaderboard.` : `@${uname} hidden from Leaderboard.`);
+        lastLoadAt = 0;
         loadStats();
       } catch (err) {
-        toast(err?.message || 'Moderation action failed.', true);
+        toast('Moderation action failed.', true);
         b.disabled = false;
       }
     });
   }
 
+  let loadingStats = false;
+  let lastLoadAt = 0;
   async function loadStats() {
-    if (!isAdmin || !adminPage) return;
+    if (!isAdmin || !adminPage || loadingStats) return;
+    const now = Date.now();
+    if (now - lastLoadAt < 1200) return;
+    loadingStats = true;
+    lastLoadAt = now;
+    const btn = adminPage.querySelector('#adm-refresh');
+    if (btn) btn.disabled = true;
     const upd = adminPage.querySelector('#adm-updated');
     upd.textContent = 'Refreshing…';
     try {
@@ -163,6 +176,9 @@
     } catch (err) {
       upd.textContent = 'Unauthorized or unavailable';
       toast('Could not load admin stats.', true);
+    } finally {
+      loadingStats = false;
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -223,6 +239,7 @@
     if (adminSheetBtn) { adminSheetBtn.remove(); adminSheetBtn = null; }
     if (adminPage) { adminPage.remove(); adminPage = null; }
   }
+  window.ARISE_WIPE_ADMIN = teardownAdminUI;
 
   async function checkAdmin() {
     try {
