@@ -409,6 +409,7 @@
 
   const openSubjects = new Set();
   const bulkOpen = new Set();
+  const recallHistOpen = new Set();
 
   function calcStats() {
     const syl = getSyl();
@@ -516,7 +517,7 @@
       }
     });
     if (earned) {
-      toast('অধ্যায় সম্পন্ন! +25 XP পেয়েছ।');
+      toast('অধ্যায় সম্পন্ন! +25 XP পেয়েছ — চাইলে 2m Recall করে নাও।');
       if (anchorEl) {
         const r = anchorEl.getBoundingClientRect();
         const chip = document.createElement('span');
@@ -919,6 +920,18 @@
       studyNow(sn.dataset.snSub, sn.dataset.snCh);
       return;
     }
+    const rcBtn = e.target.closest('[data-open-recall]');
+    if (rcBtn) {
+      window.ARISE_RECALL?.open(rcBtn.dataset.rcSub, rcBtn.dataset.rcCh, rcBtn.dataset.rcSid, rcBtn.dataset.rcCid, false);
+      return;
+    }
+    const rcHistBtn = e.target.closest('[data-toggle-rchist]');
+    if (rcHistBtn) {
+      const k = rcHistBtn.dataset.toggleRchist;
+      if (recallHistOpen.has(k)) recallHistOpen.delete(k); else recallHistOpen.add(k);
+      renderSyllabus();
+      return;
+    }
     const delEx = e.target.closest('[data-del-exam]');
     if (delEx) {
       const id = delEx.dataset.delExam;
@@ -1064,23 +1077,32 @@
       const sp = stats.perSubj.get(sub.id) || { total: 0, done: 0, pct: 0 };
       const isOpen = openSubjects.has(sub.id);
       const isBulk = bulkOpen.has(sub.id);
-      const chRows = (sub.chapters || []).map(ch => `
+      const chRows = (sub.chapters || []).map(ch => {
+        const rhKey = `${sub.id}:${ch.id}`;
+        const hist = window.ARISE_RECALL?.getHistory?.(sub.name, ch.title) || [];
+        const showHist = recallHistOpen.has(rhKey);
+        const rm = window.ARISE_RECALL?.ratingMeta || {};
+        const drawer = showHist ? `<div class="rc-hist-drawer">${hist.length ? hist.map(h => `<div class="rc-hist-entry"><div class="rc-hist-meta"><span>${esc(h.date)}</span><span class="pace-pill ${rm[h.rating]?.pace || 'pace-warn'}" style="padding:1px 6px;font-size:.66rem">${esc(rm[h.rating]?.label || h.rating)}</span><span>${Math.max(1, Math.round((Number(h.sec) || 0)))}s</span></div><p>${esc(h.note || '(কোনো নোট লেখা হয়নি)')}</p></div>`).join('') : '<small>এখনো কোনো Recall Note নেই। 2m Recall বাটনে ক্লিক করে শুরু করো!</small>'}</div>` : '';
+        return `
         <div class="ch-row ${ch.status === 'done' ? 'is-done' : ''}">
           <span class="prio-dot prio-${ch.prio || 'normal'}" title="${ch.prio || 'normal'}"></span>
           <span class="ch-title">${esc(ch.title)}</span>
-          <select data-ch-status="${sub.id}:${ch.id}" aria-label="Status">
+          <select data-ch-status="${esc(sub.id)}:${esc(ch.id)}" aria-label="Status">
             ${STATUS_LIST.map(([k, lb]) => `<option value="${k}" ${ch.status === k ? 'selected' : ''}>${lb}</option>`).join('')}
           </select>
-          <select data-ch-prio="${sub.id}:${ch.id}" aria-label="Priority">
+          <select data-ch-prio="${esc(sub.id)}:${esc(ch.id)}" aria-label="Priority">
             ${PRIO_LIST.map(([k, lb]) => `<option value="${k}" ${(ch.prio || 'normal') === k ? 'selected' : ''}>${lb}</option>`).join('')}
           </select>
           <div class="ch-actions">
+            <button type="button" class="rc-mini-btn" data-open-recall="1" data-rc-sub="${esc(sub.name)}" data-rc-ch="${esc(ch.title)}" data-rc-sid="${esc(sub.id)}" data-rc-cid="${esc(ch.id)}" title="২ মিনিটের অ্যাক্টিভ রিকল">2m Recall</button>
+            <button type="button" class="rc-mini-btn" data-toggle-rchist="${esc(rhKey)}" title="Recall Notes দেখো">Notes${hist.length ? ' (' + hist.length + ')' : ''}</button>
             <button type="button" data-study-now="1" data-sn-sub="${esc(sub.name)}" data-sn-ch="${esc(ch.title)}" title="ফোকাস টাইমারে পড়ো">Timer</button>
-            <button type="button" class="x" data-edit-ch="${sub.id}:${ch.id}" title="Edit">✎</button>
-            <button type="button" class="x" data-del-ch="${sub.id}:${ch.id}" title="Delete">✕</button>
+            <button type="button" class="x" data-edit-ch="${esc(sub.id)}:${esc(ch.id)}" title="Edit">✎</button>
+            <button type="button" class="x" data-del-ch="${esc(sub.id)}:${esc(ch.id)}" title="Delete">✕</button>
           </div>
+          ${drawer}
         </div>
-      `).join('');
+      `; }).join('');
 
       return `
         <div class="subj-card ${isOpen ? 'open' : ''}">

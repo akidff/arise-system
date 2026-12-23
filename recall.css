@@ -1,0 +1,391 @@
+/* Arise System: 2-Minute Active Recall + Spaced Repetition
+   Matches Clear Liquid Glass (blur(10px) saturate(190%), zero nested blurs, GPU-only motion). */
+
+#recall-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(18px, env(safe-area-inset-top, 18px))
+    max(14px, env(safe-area-inset-right, 14px))
+    max(18px, env(safe-area-inset-bottom, 18px))
+    max(14px, env(safe-area-inset-left, 14px));
+  background: rgba(5, 11, 24, 0.56);
+  backdrop-filter: blur(10px) saturate(165%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+#recall-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.rc-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(92dvh, 780px);
+  overflow-y: auto;
+  padding: 26px 24px;
+  border-radius: 22px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%),
+    rgba(12, 18, 32, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 1px 0 0 rgba(255, 255, 255, 0.10),
+    0 28px 70px rgba(0, 0, 0, 0.55);
+  display: grid;
+  gap: 16px;
+  transform: translate3d(0, 12px, 0) scale(0.96);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: 'Hind Siliguri', 'Inter', sans-serif;
+}
+#recall-overlay.open .rc-card {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.rc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font: 700 0.72rem 'JetBrains Mono', 'Hind Siliguri', monospace;
+  letter-spacing: 0.06em;
+  color: #99F6E4;
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.36);
+}
+.rc-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #2DD4BF;
+}
+.rc-skip {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #94A3B8 !important;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 6px 8px;
+  min-height: 36px;
+}
+.rc-skip:hover {
+  color: #E2E8F0 !important;
+  text-decoration: underline;
+  transform: none !important;
+}
+
+.rc-topic {
+  text-align: center;
+}
+.rc-topic b {
+  display: block;
+  font-size: 1.12rem;
+  color: #F8FAFC;
+  line-height: 1.35;
+}
+.rc-topic small {
+  font-size: 0.82rem;
+  color: #94A3B8;
+}
+
+/* Calm Teal-to-Amber Countdown Ring */
+.rc-ring-wrap {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+.rc-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.rc-ring-bg {
+  fill: rgba(7, 16, 34, 0.42);
+  stroke: rgba(255, 255, 255, 0.10);
+  stroke-width: 7;
+}
+.rc-ring-arc {
+  fill: none;
+  stroke: url(#rcGrad);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  transition: stroke-dashoffset 0.35s linear;
+}
+.rc-clock {
+  position: relative;
+  z-index: 1;
+  font: 700 2.35rem/1 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #F8FAFC;
+  letter-spacing: -0.03em;
+}
+
+.rc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rc-controls button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease !important;
+}
+.rc-controls button:active { transform: scale(0.97) !important; }
+.rc-start-btn {
+  background: linear-gradient(135deg, #0D9488, #14B8A6) !important;
+  border: 1px solid rgba(94, 234, 212, 0.45) !important;
+  color: #fff !important;
+}
+
+/* Guiding Prompt Chips */
+.rc-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rc-chip {
+  padding: 5px 11px;
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #CBD5E1;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: none;
+}
+.rc-chip:hover {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(45, 212, 191, 0.35);
+  color: #CCFBF1;
+  transform: none;
+}
+
+/* Brain Dump Scratchpad (16px on mobile, zero iOS auto-zoom) */
+#rc-note {
+  width: 100%;
+  min-height: 112px;
+  max-height: 240px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(8, 13, 26, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #F1F5F9 !important;
+  font: 400 0.96rem/1.55 'Hind Siliguri', 'Inter', sans-serif !important;
+  resize: none;
+  overflow-y: auto;
+}
+#rc-note:focus {
+  outline: none;
+  border-color: #2DD4BF !important;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.20) !important;
+}
+
+/* Post-Recall Confidence Rating Buttons */
+.rc-rate-box {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  animation: cardEnterFast 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rc-rate-box[hidden] { display: none !important; }
+.rc-rate-title {
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #CBD5E1;
+}
+.rc-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rc-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  text-align: center;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease !important;
+}
+.rc-rate-btn:active { transform: scale(0.97) !important; }
+.rc-rate-btn small {
+  font: 600 0.7rem 'JetBrains Mono', monospace;
+  opacity: 0.88;
+}
+.rc-rate-clear {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(52, 211, 153, 0.42) !important;
+  color: #A7F3D0 !important;
+}
+.rc-rate-partial {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #FDE68A !important;
+}
+.rc-rate-again {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+  color: #FECACA !important;
+}
+
+/* Dashboard "Due for Recall" Strip */
+#due-recall-strip {
+  margin-bottom: 14px;
+}
+#due-recall-strip[hidden] { display: none !important; }
+.due-recall-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.due-recall-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.due-recall-info {
+  flex: 1;
+  min-width: 0;
+}
+.due-recall-info b {
+  display: block;
+  font-size: 0.88rem;
+  color: #F1F5F9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.due-recall-info small {
+  font-size: 0.74rem;
+  color: #94A3B8;
+}
+.due-recall-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #99F6E4;
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.36);
+}
+
+/* Toggleable Recall Notes History inside Syllabus Chapters */
+.rc-hist-drawer {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 8px;
+}
+.rc-hist-entry {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.82rem;
+}
+.rc-hist-entry:last-child { padding-bottom: 0; border-bottom: 0; }
+.rc-hist-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 0.72rem;
+  color: #94A3B8;
+}
+.rc-hist-entry p {
+  margin: 0;
+  color: #E2E8F0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.rc-mini-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  border-radius: 7px;
+  color: #99F6E4;
+  background: rgba(20, 184, 166, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+}
+
+/* Mobile Bottom Sheet Behavior (<= 640px) */
+@media (max-width: 767px) {
+  #rc-note { font-size: 16px !important; }
+}
+@media (max-width: 640px) {
+  #recall-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .rc-card {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 16px max(22px, env(safe-area-inset-bottom, 22px));
+    border-bottom: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  #recall-overlay.open .rc-card {
+    transform: translate3d(0, 0, 0);
+  }
+  .rc-rate-grid {
+    grid-template-columns: 1fr;
+  }
+  .rc-rate-btn {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 10px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-card, .rc-ring-arc, #recall-overlay { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rc-card { background: rgba(16, 20, 30, 0.96) !important; }
+}

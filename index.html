@@ -253,11 +253,13 @@ const days=()=>Object.keys(store).filter(k=>k!='setup');
 const studied=d=>d.s.reduce((a,x)=>a+Number(x.min),0);
 function chXpOn(dayStr){const m=store.setup?.syllabus?.awardedCh;if(!m||typeof m!='object')return 0;let n=0;for(const id in m)if(m[id]===dayStr)n++;return n*25}
 function chXpAll(){const m=store.setup?.syllabus?.awardedCh;return(m&&typeof m=='object')?Object.keys(m).length*25:0}
+function rcXpOn(dayStr){const m=store.setup?.recallXp;if(!m||typeof m!='object')return 0;let s=0;for(const id in m)if(m[id]?.date===dayStr)s+=Math.max(0,Math.min(15,Number(m[id].xp)||0));return s}
+function rcXpAll(){const m=store.setup?.recallXp;if(!m||typeof m!='object')return 0;let s=0;for(const id in m)s+=Math.max(0,Math.min(15,Number(m[id]?.xp)||0));return s}
 function xpDay(k){const d=store[k];if(!d)return 0;const c=setup(),now=k=='d'+localToday(),g=now?c.goal:d.goal??c.goal,hn=now?c.habits.length:d.hn??c.habits.length;
   const m=Math.max(0,studied(d)||0),t=(d.k||[]).filter(x=>x&&x.done).length,h=(d.h||[]).length,n=d.note?.trim()?1:0;
   const q=d.q||[],off=(now?c.off:d.off)||[],hc=now?c.habits.filter(x=>(d.h||[]).includes(x.id)).length:h,all=(off.length<2||hn>0)&&(off.includes('study')||m>=g||q.includes('study'))&&(off.includes('tasks')||(d.k||[]).length&&t==d.k.length||q.includes('tasks'))&&hc>=hn;
   return Math.max(0,Math.min(m,420)+t*15+h*20+n*20+(all?50:0))}
-function level(){let x=days().reduce((a,k)=>a+xpDay(k),0)+chXpAll(),L=1,need=100;while(x>=need){x-=need;L++;need+=50}return{L,x,need}}
+function level(){let x=days().reduce((a,k)=>a+xpDay(k),0)+chXpAll()+rcXpAll(),L=1,need=100;while(x>=need){x-=need;L++;need+=50}return{L,x,need}}
 const RANKS=[[1,'Bronze','🥉'],[5,'Silver','🥈'],[10,'Gold','🥇'],[15,'Platinum','💠'],[20,'Diamond','💎'],[30,'Master','🔮'],[40,'Grandmaster','👑'],[50,'Immortal','🔱']];
 const rankOf=L=>RANKS.filter(r=>L>=r[0]).pop();
 const rank=L=>rankOf(L)[1];
@@ -351,7 +353,7 @@ function render(){
   window.frozen=!freeze;
   const done=v.k.filter(x=>x.done).length,hd=onToday?c.habits.filter(h=>v.h.includes(h.id)).length:v.h.length;
   $('summary').textContent=`${m>=dg?'Goal complete.':fmt(dg-m)+' left.'} Goals ${done}/${v.k.length}, quests ${hd}/${hn}, streak ${streak} day${streak==1?'':'s'}.`;
-  const dxp=xpDay('d'+date)+chXpOn(date);
+  const dxp=xpDay('d'+date)+chXpOn(date)+rcXpOn(date);
   if($('dayxp'))$('dayxp').textContent=onToday?`+${dxp} XP today`:`+${dxp} XP earned`;
   game(v,c,m,hd,done);
   if(!document.activeElement?.dataset.target)list('targets',targets(c).map((t,i)=>`<li><input data-target="${i}" value="${esc(t)}" aria-label="Target ${i+1}">${del('target',i)}</li>`),'No target yet. Add one below.');
@@ -477,7 +479,7 @@ function tick(){const s=secs(),left=T.len?Math.max(0,T.len*60-s):s;
  $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  $('tgo').textContent=T.run?'Pause':'Start';
  $('modes').querySelectorAll('button[data-len]').forEach(b=>b.classList.toggle('go',+b.dataset.len==T.f));
- if(T.run&&T.len&&!left&&!app.disabled){if(T.brk){idle(T.f);$('tmsg').textContent='Break over.'}else{log();if(T.len==25||T.len==50)put({len:T.len==25?5:10,brk:1,run:Date.now(),acc:0});else idle(T.len)}}}
+ if(T.run&&T.len&&!left&&!app.disabled){if(T.brk){idle(T.f);$('tmsg').textContent='Break over.'}else{const logged=log();if(T.len==25||T.len==50)put({len:T.len==25?5:10,brk:1,run:Date.now(),acc:0});else idle(T.len);if(logged)window.ARISE_ON_TIMER_COMPLETE?.()}}}
 const toggle=()=>put(T.run?{acc:T.acc+Date.now()-T.run,run:0}:{run:Date.now()});
 const switchMode=len=>{const hadActive=T.run||T.acc>0;idle(len);const lbl=len===0?'Stopwatch':len===25?'25/5':len===50?'50/10':len===90?'90m':`${len}m`;$('tmsg').textContent=hadActive?`Switched to ${lbl} (unsaved time cleared).`:`Mode: ${lbl}. Space to start / pause.`;window.ARISE_UPDATE_TIMER_RING?.()};
 $('modes').onclick=e=>{const b=e.target.closest('button[data-len]');if(!b)return;const l=+b.dataset.len;if(!Number.isNaN(l))switchMode(l)};
@@ -547,6 +549,6 @@ mute.onclick=()=>{muted=!muted;try{window.ARISE_STORAGE?window.ARISE_STORAGE.set
 label();render();
 })();
 </script>
-<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="clear-glass.css"><link rel="stylesheet" href="auth-gate.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script><script src="mobile-nav.js"></script><script src="craft.js"></script>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="clear-glass.css"><link rel="stylesheet" href="recall.css"><link rel="stylesheet" href="auth-gate.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script><script src="mobile-nav.js"></script><script src="craft.js"></script><script src="recall.js"></script>
 </body>
 </html>
