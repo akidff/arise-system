@@ -332,6 +332,11 @@ create trigger trg_validate_doc
 create or replace function public.validate_profile() returns trigger
 language plpgsql set search_path = public, pg_temp
 as $$
+declare
+  reserved_names constant text[] := array[
+    'admin', 'system', 'arise', 'arise_system',
+    'support', 'moderator', 'official', 'root', 'null', 'undefined'
+  ];
 begin
   -- Accept ^[a-zA-Z0-9_]{3,24}$ and normalize strictly lowercase to block case-spoofing
   new.username := trim(coalesce(new.username, ''));
@@ -339,6 +344,10 @@ begin
     raise exception 'Username must be 3-24 characters (letters, numbers, underscore).';
   end if;
   new.username := lower(new.username);
+
+  if new.username = any(reserved_names) then
+    raise exception 'That username is reserved. Please choose another one.';
+  end if;
 
   new.display_name := trim(coalesce(new.display_name, ''));
   if char_length(new.display_name) < 1 or char_length(new.display_name) > 40 then

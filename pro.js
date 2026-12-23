@@ -34,7 +34,7 @@ async function load(){if(window.ARISE_LB_ACTIVE)return window.ARISE_LB_REFRESH?.
 }catch(e){$('standing').textContent='Could not load the leaderboard.'}}
 ['Today','Week','All time','My league'].forEach(m=>{const b=el(`<button type="button">${m}</button>`);if(m==mode)b.className='go';b.onclick=()=>{mode=m;[...$('lbf').children].forEach(c=>c.classList.toggle('go',c==b));load()};$('lbf').append(b)});
 let putBusy=false;
-const put=async p=>{if(putBusy)return;putBusy=true;try{const{error}=await sb.from('profiles').upsert({...p,username:String(p.username||'').trim().toLowerCase()});$('pm').textContent=error?(error.code=='23505'?'That username is taken.':'Could not save profile.'):'Profile saved.';if(!error)load()}finally{putBusy=false}};
+const put=async p=>{if(putBusy)return;putBusy=true;try{const{error}=await sb.from('profiles').upsert({...p,username:String(p.username||'').trim().toLowerCase()});$('pm').textContent=error?(error.code=='23505'?'That username was just taken. Please pick another one.':/reserved/i.test(error.message||'')?'That username is reserved. Please choose another one.':'Could not save profile.'):'Profile saved.';if(!error)load()}finally{putBusy=false}};
 if(sb){let id;
  $('pf').onsubmit=e=>{e.preventDefault();put({user_id:id,username:$('un').value,display_name:$('dn').value.trim(),track:$('tr').value,public:$('pub').checked})};
  window.claude.use('user').then(async u=>{id=await u.id();const{data}=await sb.from('profiles').select('user_id,username,display_name,track,public').eq('user_id',id).maybeSingle();

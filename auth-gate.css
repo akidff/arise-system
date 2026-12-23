@@ -215,6 +215,21 @@
 .cg-field[hidden] {
   display: none !important;
 }
+
+/* Live @username Availability Feedback (Auth & Settings) */
+.un-status {
+  display: block;
+  min-height: 1.15em;
+  font: 500 0.76rem/1.35 'Inter', 'Hind Siliguri', sans-serif;
+  letter-spacing: 0;
+  color: rgba(214, 226, 245, 0.72);
+  margin-top: 2px;
+}
+.un-status:empty { display: none; }
+.un-status.is-checking { color: #94A3B8; }
+.un-status.is-ok { color: #34D399; }
+.un-status.is-err { color: #FB7185; }
+.un-status.is-warn { color: #FBBF24; }
 .cg-label-row {
   display: flex;
   align-items: center;

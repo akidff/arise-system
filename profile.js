@@ -147,7 +147,8 @@
         </div>
         <div class="prof-field">
           <label for="un">Username</label>
-          <input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" required>
+          <input id="un" placeholder="username (a-z, 0-9, _)" pattern="[a-z0-9_]{3,24}" minlength="3" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <small class="un-status" id="pf-un-status" aria-live="polite"></small>
         </div>
         <div class="prof-field">
           <label for="tr">Study Track</label>
@@ -219,9 +220,68 @@
       $('av-hint').textContent = 'Photo removed. Click Save Profile to apply.';
     });
 
+    const RESERVED_USERNAMES = new Set([
+      'admin', 'system', 'arise', 'arise_system',
+      'support', 'moderator', 'official', 'root', 'null', 'undefined'
+    ]);
+    const sanitizeHandle = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+    let pfUnState = 'ok'; // 'ok' | 'checking' | 'taken' | 'invalid' | 'reserved' | 'unknown'
+    let pfUnTimer = null;
+    let pfUnReqId = 0;
+
+    const saveBtnRef = () => pf.querySelector('button[type="submit"]');
+    const setPfUnStatus = (state, msg, tone = '') => {
+      pfUnState = state;
+      const el = document.getElementById('pf-un-status');
+      if (el) {
+        el.textContent = msg || '';
+        el.className = 'un-status' + (tone ? ' ' + tone : '');
+      }
+      const btn = saveBtnRef();
+      if (btn && !savingProfile) {
+        btn.disabled = (state === 'checking' || state === 'taken' || state === 'invalid' || state === 'reserved');
+      }
+    };
+
+    const unInput = $('un');
+    if (unInput) {
+      unInput.addEventListener('input', () => {
+        const clean = sanitizeHandle(unInput.value);
+        if (unInput.value !== clean) unInput.value = clean;
+        clearTimeout(pfUnTimer);
+        pfUnReqId++;
+        const myReq = pfUnReqId;
+        if (!clean || !/^[a-z0-9_]{3,24}$/.test(clean)) {
+          return setPfUnStatus('invalid', 'Use 3–24 letters, numbers, or _', 'is-warn');
+        }
+        if (RESERVED_USERNAMES.has(clean)) {
+          return setPfUnStatus('reserved', '✕ Reserved handle — pick another', 'is-err');
+        }
+        if (profile.username && clean === profile.username.toLowerCase()) {
+          return setPfUnStatus('ok', '✓ Current handle', 'is-ok');
+        }
+        const sb = window.sb;
+        if (!sb) return setPfUnStatus('unknown', '');
+        setPfUnStatus('checking', 'Checking…', 'is-checking');
+        pfUnTimer = setTimeout(async () => {
+          try {
+            const { data, error } = await sb.rpc('is_username_available', { candidate: clean });
+            if (myReq !== pfUnReqId) return;
+            if (error) return setPfUnStatus('unknown', 'Could not verify right now', 'is-warn');
+            if (data === true) setPfUnStatus('ok', '✓ Available', 'is-ok');
+            else setPfUnStatus('taken', '✕ Already taken', 'is-err');
+          } catch (err) {
+            if (myReq === pfUnReqId) setPfUnStatus('unknown', 'Could not verify right now', 'is-warn');
+          }
+        }, 400);
+      });
+    }
+
     function fillForm(p) {
       $('dn').value = p.display_name || '';
       $('un').value = p.username || '';
+      if (p.username) setPfUnStatus('ok', '✓ Current handle', 'is-ok');
+      else setPfUnStatus('invalid', 'Use 3–24 letters, numbers, or _', 'is-warn');
       if ([...$('tr').options].some(o => o.value === p.track)) $('tr').value = p.track;
       $('grp').value = p.study_group || '';
       $('tyr').value = p.target_year || '';
@@ -272,9 +332,24 @@
       const yr = needsGroup(tr) ? $('tyr').value : '';
       const bio = $('bio').value.trim().slice(0, 160);
       const dn = $('dn').value.trim().slice(0, 40);
-      const un = $('un').value.trim().toLowerCase();
+      const un = sanitizeHandle($('un').value);
+      if ($('un').value !== un) $('un').value = un;
       if (!/^[a-z0-9_]{3,24}$/.test(un)) {
-        const msg = 'Username must be 3–24 letters, numbers, or underscores.';
+        setPfUnStatus('invalid', 'Use 3–24 letters, numbers, or _', 'is-warn');
+        const msg = 'Use 3–24 letters, numbers, or _.';
+        $('pm').textContent = msg;
+        window.ARISE_TOAST(msg, true);
+        return;
+      }
+      if (RESERVED_USERNAMES.has(un)) {
+        setPfUnStatus('reserved', '✕ Reserved handle — pick another', 'is-err');
+        const msg = 'That username is reserved. Please choose another one.';
+        $('pm').textContent = msg;
+        window.ARISE_TOAST(msg, true);
+        return;
+      }
+      if (pfUnState === 'checking' || pfUnState === 'taken') {
+        const msg = pfUnState === 'taken' ? 'That username was just taken. Please pick another one.' : 'Checking username availability…';
         $('pm').textContent = msg;
         window.ARISE_TOAST(msg, true);
         return;
@@ -328,7 +403,15 @@
           error = core.error;
         }
         if (error) {
-          const msg = error.code === '23505' ? 'That username is already taken.' : 'Could not save profile. Please check your entries.';
+          const isDup = error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || '');
+          const isRes = /reserved/i.test(error.message || '');
+          const msg = isDup
+            ? 'That username was just taken. Please pick another one.'
+            : isRes
+              ? 'That username is reserved. Please choose another one.'
+              : 'Could not save profile. Please check your entries.';
+          if (isDup) setPfUnStatus('taken', '✕ Already taken', 'is-err');
+          else if (isRes) setPfUnStatus('reserved', '✕ Reserved handle — pick another', 'is-err');
           $('pm').textContent = msg;
           window.ARISE_TOAST(msg, true);
           return;
@@ -359,7 +442,8 @@
       if (sb) refreshLeaderboard();
       } finally {
         savingProfile = false;
-        if (saveBtn) saveBtn.disabled = false;
+        const btn = saveBtnRef();
+        if (btn) btn.disabled = (pfUnState === 'checking' || pfUnState === 'taken' || pfUnState === 'invalid' || pfUnState === 'reserved');
       }
     };
 
@@ -558,36 +642,40 @@
           const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
           defer(() => refreshLeaderboard());
         } else {
-          // Auto-create profile row safely for first-time email/OAuth users
+          // Auto-create a strictly unique, collision-free profile row for first-time email/OAuth users
           const { data: authData } = await window.sb.auth.getUser();
           const user = authData?.user;
           if (user) {
-            const rawBase = (user.user_metadata?.username || (user.email || '').split('@')[0] || 'hunter')
-              .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16);
-            let candidate = rawBase.length >= 3 ? rawBase : ('hunter_' + Math.floor(100 + Math.random() * 899));
-            const disp = (user.user_metadata?.full_name || user.user_metadata?.name || candidate).slice(0, 40);
+            const randSuffix = () => Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 4) || String(Math.floor(1000 + Math.random() * 8999));
+            let rawBase = sanitizeHandle(user.user_metadata?.username || (user.email || '').split('@')[0] || 'hunter').slice(0, 18);
+            if (rawBase.length < 3 || RESERVED_USERNAMES.has(rawBase)) rawBase = 'hunter';
+            const disp = String(user.user_metadata?.full_name || user.user_metadata?.name || rawBase).trim().slice(0, 40) || 'Hunter';
             const oauthAvatar = safeImgUrl(user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
-            const makePayload = un => ({
+            const makePayload = (un, withExt) => ({
               user_id: id,
               username: un,
               display_name: disp,
               track: 'HSC',
               public: true,
-              ...(oauthAvatar ? { avatar_url: oauthAvatar } : {})
+              ...(withExt && oauthAvatar ? { avatar_url: oauthAvatar } : {})
             });
-            let res = await window.sb.from('profiles').insert(makePayload(candidate));
-            if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204')) {
-              res = await window.sb.from('profiles').insert({ user_id: id, username: candidate, display_name: disp, track: 'HSC', public: true });
-            }
-            if (res.error && res.error.code === '23505') {
-              candidate = candidate.slice(0, 14) + Math.floor(100 + Math.random() * 899);
-              res = await window.sb.from('profiles').insert(makePayload(candidate));
+
+            let created = '';
+            for (let attempt = 0; attempt < 6; attempt++) {
+              const suffix = attempt === 0 ? '' : '_' + randSuffix();
+              const candidate = (rawBase.slice(0, 24 - suffix.length) + suffix).slice(0, 24);
+              let res = await window.sb.from('profiles').insert(makePayload(candidate, true));
               if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204')) {
-                res = await window.sb.from('profiles').insert({ user_id: id, username: candidate, display_name: disp, track: 'HSC', public: true });
+                res = await window.sb.from('profiles').insert(makePayload(candidate, false));
               }
+              if (!res.error) {
+                created = candidate;
+                break;
+              }
+              if (res.error.code !== '23505' && !/duplicate|reserved/i.test(res.error.message || '')) break;
             }
-            if (!res.error) {
-              profile = { ...profile, username: candidate, display_name: disp, avatar_url: oauthAvatar };
+            if (created) {
+              profile = { ...profile, username: created, display_name: disp, avatar_url: oauthAvatar };
               fillForm(profile);
               const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
               defer(() => refreshLeaderboard());

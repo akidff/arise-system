@@ -111,8 +111,9 @@
           <label for="uname">Username (@handle)</label>
           <div class="cg-input-wrap">
             <span class="cg-ic">${IC_USER}</span>
-            <input id="uname" type="text" placeholder="e.g. arif_hsc" pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username">
+            <input id="uname" type="text" placeholder="e.g. arif_hsc" pattern="[a-z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
           </div>
+          <small class="un-status" id="cg-uname-status" aria-live="polite"></small>
         </div>
 
         <div class="cg-field">
@@ -188,6 +189,8 @@
     if (/weak password|at least 6|at least 8/.test(raw)) return 'Password must be at least 8 characters long.';
     if (/different credential|linked|identity.*already/.test(raw)) return 'This email is already linked to another sign-in method. Use that provider instead.';
     if (/popup.*closed|cancelled|access_denied/.test(raw)) return 'Sign-in was cancelled before completing.';
+    if (/23505|duplicate key|unique constraint|already taken/.test(raw)) return 'That username was just taken. Please pick another one.';
+    if (/reserved/.test(raw)) return 'That username is reserved. Please choose another one.';
     if (/network|fetch/.test(raw)) return 'Network error. Check your internet connection and try again.';
     if (raw.length > 140 || /sql|postgres|relation |column |stack|syntax error|pgrst|jwt/i.test(raw)) return 'Something went wrong. Please try again.';
     return String(err?.message || 'Something went wrong. Please try again.');
@@ -254,12 +257,76 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    if (!authBusy) syncSubmitEnabled();
     setMsg('');
   };
   g('cg-seg').addEventListener('click', e => {
     const b = e.target.closest('[data-cg-mode]');
     if (b && !authBusy) setMode(b.dataset.cgMode);
   });
+
+  // Live case-insensitive @username sanitization & debounced availability check
+  const RESERVED_USERNAMES = new Set([
+    'admin', 'system', 'arise', 'arise_system',
+    'support', 'moderator', 'official', 'root', 'null', 'undefined'
+  ]);
+  const sanitizeHandle = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+  let unState = 'empty'; // 'empty' | 'checking' | 'ok' | 'taken' | 'invalid' | 'reserved' | 'unknown'
+  let unTimer = null;
+  let unReqId = 0;
+
+  const setUnStatus = (state, msg, tone = '') => {
+    unState = state;
+    const el = g('cg-uname-status');
+    if (el) {
+      el.textContent = msg || '';
+      el.className = 'un-status' + (tone ? ' ' + tone : '');
+    }
+    syncSubmitEnabled();
+  };
+
+  function syncSubmitEnabled() {
+    const sub = g('cg-submit');
+    if (!sub) return;
+    if (authBusy) { sub.disabled = true; return; }
+    if (mode === 'signup') {
+      const blocked = unState === 'checking' || unState === 'taken' || unState === 'invalid' || unState === 'reserved';
+      sub.disabled = blocked;
+    } else {
+      sub.disabled = false;
+    }
+  }
+
+  const unameEl = g('uname');
+  if (unameEl) {
+    unameEl.addEventListener('input', () => {
+      const clean = sanitizeHandle(unameEl.value);
+      if (unameEl.value !== clean) unameEl.value = clean;
+      clearTimeout(unTimer);
+      unReqId++;
+      const myReq = unReqId;
+      if (!clean) return setUnStatus('empty', '');
+      if (!/^[a-z0-9_]{3,24}$/.test(clean)) {
+        return setUnStatus('invalid', 'Use 3–24 letters, numbers, or _', 'is-warn');
+      }
+      if (RESERVED_USERNAMES.has(clean)) {
+        return setUnStatus('reserved', '✕ Reserved handle — pick another', 'is-err');
+      }
+      if (!sb) return setUnStatus('unknown', '');
+      setUnStatus('checking', 'Checking…', 'is-checking');
+      unTimer = setTimeout(async () => {
+        try {
+          const { data, error } = await sb.rpc('is_username_available', { candidate: clean });
+          if (myReq !== unReqId) return;
+          if (error) return setUnStatus('unknown', 'Could not verify right now', 'is-warn');
+          if (data === true) setUnStatus('ok', '✓ Available', 'is-ok');
+          else setUnStatus('taken', '✕ Already taken', 'is-err');
+        } catch (err) {
+          if (myReq === unReqId) setUnStatus('unknown', 'Could not verify right now', 'is-warn');
+        }
+      }, 400);
+    });
+  }
 
   // Password show/hide toggle
   g('cg-pw-eye').addEventListener('click', () => {
@@ -289,6 +356,7 @@
         ? `<span class="cg-spin" aria-hidden="true"></span><span>${label}</span>`
         : (mode === 'signup' ? 'Create Account' : 'Sign In');
     }
+    if (!b) syncSubmitEnabled();
   };
 
   // Cache Supabase external OAuth provider status (public /auth/v1/settings endpoint)
@@ -382,11 +450,40 @@
     }
 
     if (mode === 'signup') {
-      const uname = (g('uname').value || '').trim().toLowerCase();
-      if (uname && !/^[a-z0-9_]{3,24}$/.test(uname)) {
-        setMsg('Username must be 3–24 letters, numbers, or underscores.', 'err');
-        g('uname').focus();
-        return;
+      const uname = sanitizeHandle(g('uname').value);
+      if (g('uname').value !== uname) g('uname').value = uname;
+      if (uname) {
+        if (!/^[a-z0-9_]{3,24}$/.test(uname)) {
+          setUnStatus('invalid', 'Use 3–24 letters, numbers, or _', 'is-warn');
+          setMsg('Use 3–24 letters, numbers, or _ for your username.', 'err');
+          g('uname').focus();
+          return;
+        }
+        if (RESERVED_USERNAMES.has(uname)) {
+          setUnStatus('reserved', '✕ Reserved handle — pick another', 'is-err');
+          setMsg('That username is reserved. Please choose another one.', 'err');
+          g('uname').focus();
+          return;
+        }
+        if (unState === 'taken') {
+          setMsg('That username was just taken. Please pick another one.', 'err');
+          g('uname').focus();
+          return;
+        }
+        if (unState !== 'ok') {
+          setBusy(true, 'Checking handle…');
+          try {
+            const { data: avail, error: aErr } = await sb.rpc('is_username_available', { candidate: uname });
+            if (!aErr && avail === false) {
+              setBusy(false);
+              setUnStatus('taken', '✕ Already taken', 'is-err');
+              setMsg('That username was just taken. Please pick another one.', 'err');
+              g('uname').focus();
+              return;
+            }
+          } catch (err) {}
+          setBusy(false);
+        }
       }
       setBusy(true, 'Creating account…');
       setMsg('');
