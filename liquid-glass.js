@@ -286,7 +286,7 @@
     new MutationObserver(syncTimerBreath).observe(tgo, { childList: true, characterData: true, subtree: true });
   }
 
-  /* Initial settle + webfont resize sync */
+  /* Initial settle + webfont resize sync + restore Leaderboard/Syllabus tab if active before refresh */
   const settle = () => {
     tabsCtrl && tabsCtrl.update();
     lbfCtrl && lbfCtrl.update();
@@ -294,6 +294,19 @@
     sylGrpCtrl && sylGrpCtrl.update();
     authSegCtrl && authSegCtrl.update();
   };
+  try {
+    const savedT = sessionStorage.getItem('arise-tab');
+    if (savedT === 'Leaderboard' || savedT === 'Syllabus') {
+      const btn = [...(tabsEl?.querySelectorAll('button') || [])].find(b => b.textContent.trim() === savedT);
+      if (btn) btn.click();
+    }
+  } catch (e) {}
+  if (tabsEl) {
+    tabsEl.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) { try { sessionStorage.setItem('arise-tab', b.textContent.trim()); } catch (err) {} }
+    });
+  }
   requestAnimationFrame(() => {
     settle();
     animateVisibleCards();

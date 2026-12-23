@@ -217,8 +217,9 @@
       arcEl.style.strokeDasharray = `${Math.max(4, pct)} 100`;
     }
   }
+  window.ARISE_UPDATE_TIMER_RING = updateRing;
   updateRing();
   new MutationObserver(updateRing).observe(clock, { childList: true, characterData: true, subtree: true });
-  modes.addEventListener('click', () => setTimeout(updateRing, 30));
-  if (tgo) tgo.addEventListener('click', () => setTimeout(updateRing, 30));
+  modes.addEventListener('click', () => requestAnimationFrame(updateRing));
+  if (tgo) tgo.addEventListener('click', () => requestAnimationFrame(updateRing));
 })();

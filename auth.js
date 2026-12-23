@@ -52,10 +52,21 @@
   };
 
   document.body.insertAdjacentHTML('beforeend', `<style>#auth{position:fixed;inset:0;z-index:40;background:#040a17;display:grid;place-items:center;padding:16px;overflow:auto;text-align:center}#auth[hidden]{display:none}#auth form{display:grid;gap:10px;width:min(340px,88vw)}#auth a{color:#6fd6ff}</style>
-<div id="auth"><div><h1>Arise System</h1><p>Turn study time into XP, ranks and daily quests.</p><form id="af"><input id="email" type="email" placeholder="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required><button class="go">Sign in</button><button type="button" id="aup">Create account</button><button type="button" id="areset">Forgot password?</button></form><p id="amsg" role="alert"></p><a href="privacy.html">Privacy</a></div></div>`);
+<div id="auth" hidden><div><h1>Arise System</h1><p>Turn study time into XP, ranks and daily quests.</p><form id="af"><input id="email" type="email" placeholder="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required><button class="go">Sign in</button><button type="button" id="aup">Create account</button><button type="button" id="areset">Forgot password?</button></form><p id="amsg" role="alert"></p><a href="privacy.html">Privacy</a></div></div>`);
 
   const g = id => document.getElementById(id);
   const msg = t => { const el = g('amsg'); if (el) el.textContent = t; };
+  let bootDone = false;
+  const finishBoot = () => {
+    if (bootDone) return;
+    bootDone = true;
+    document.documentElement.classList.remove('auth-loading');
+    const sp = document.getElementById('boot-splash');
+    if (sp) {
+      sp.classList.add('hide');
+      setTimeout(() => sp.remove(), 320);
+    }
+  };
 
   const friendlyAuthErr = err => {
     const raw = String(err?.message || err || '').toLowerCase();
@@ -111,7 +122,9 @@
   }
 
   if (!sb) {
+    g('auth').hidden = false;
     msg('Setup needed: add your Supabase URL and key to config.js.');
+    finishBoot();
     return;
   }
 
@@ -181,9 +194,37 @@
 
   let current = null;
   let resolved = false;
+  const applySession = session => {
+    if (!session) {
+      g('auth').hidden = false;
+      finishBoot();
+      return;
+    }
+    if (current && current !== session.user.id) {
+      location.reload();
+      return;
+    }
+    current = session.user.id;
+    g('auth').hidden = true;
+    if (!resolved) {
+      resolved = true;
+      ready(session.user);
+    }
+    finishBoot();
+  };
+
+  // Explicit initial session check prevents login/dashboard flash on load
+  sb.auth.getSession()
+    .then(({ data }) => applySession(data?.session || null))
+    .catch(() => applySession(null));
+
+  // Safety fallback in case network stalls
+  setTimeout(finishBoot, 4000);
+
   sb.auth.onAuthStateChange((event, session) => setTimeout(async () => {
     if (event === 'SIGNED_OUT') {
       if (current) location.reload();
+      else applySession(null);
       return;
     }
     if (event === 'PASSWORD_RECOVERY') {
@@ -204,16 +245,8 @@
       });
     }
     if (!session) return;
-    if (current && current !== session.user.id) {
-      location.reload();
-      return;
-    }
-    current = session.user.id;
-    g('auth').hidden = true;
-    if (!resolved) {
-      resolved = true;
-      ready(session.user);
-    }
+    if (event === 'INITIAL_SESSION' && bootDone) return;
+    applySession(session);
   }, 0));
 
   const leave = async () => {

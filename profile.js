@@ -497,7 +497,8 @@
             avatar_url: data.avatar_url || meta.avatar_url || ''
           };
           fillForm(profile);
-          refreshLeaderboard();
+          const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
+          defer(() => refreshLeaderboard());
         } else {
           // Auto-create profile row safely for first-time email/OAuth users
           const { data: authData } = await window.sb.auth.getUser();
