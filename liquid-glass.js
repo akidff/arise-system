@@ -6,7 +6,7 @@
   if (finePointer && !reduced) {
     let raf = 0, lastTarget = null, lx = 0, ly = 0;
     document.addEventListener('pointermove', e => {
-      const el = e.target.closest('section, .today, .target, .podium div, button.go, #now');
+      const el = e.target.closest('section, .today, .target, .podium div, button.go, #now, #auth > div, #cal-pop, #history-banner, #standing, #date-pill, .syllabus-card');
       if (!el) return;
       lastTarget = el; lx = e.clientX; ly = e.clientY;
       if (raf) return;
@@ -77,6 +77,62 @@
       themesEl.querySelectorAll('button').forEach(x => x.classList.toggle('seg-on', x === b));
       themesCtrl && themesCtrl.update();
     });
+  }
+
+  /* 2b. Command Gate Auth Segmented Toggle + Status Pill Tone (zero change to auth.js logic) */
+  const authEl = document.getElementById('auth');
+  const authForm = document.getElementById('af');
+  let authSegCtrl = null;
+  if (authEl && authForm && !document.getElementById('auth-seg')) {
+    authEl.dataset.mode = 'signin';
+    const seg = document.createElement('div');
+    seg.id = 'auth-seg';
+    seg.setAttribute('role', 'tablist');
+    seg.setAttribute('aria-label', 'Authentication mode');
+    seg.innerHTML = '<button type="button" role="tab" data-amode="signin" class="seg-on" aria-selected="true">Sign in</button><button type="button" role="tab" data-amode="signup" aria-selected="false">Create account</button>';
+    authForm.before(seg);
+    authSegCtrl = attachSlidingPill(seg, 'button', 'button.seg-on', 'seg-indicator');
+    const setMode = mode => {
+      authEl.dataset.mode = mode;
+      seg.querySelectorAll('button').forEach(b => {
+        const on = b.dataset.amode === mode;
+        b.classList.toggle('seg-on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      authSegCtrl && authSegCtrl.update();
+    };
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('[data-amode]');
+      if (b) setMode(b.dataset.amode);
+    });
+    // Allow pressing Enter in Create Account mode to trigger #aup cleanly
+    authForm.addEventListener('submit', e => {
+      if (authEl.dataset.mode === 'signup') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        document.getElementById('aup')?.click();
+      }
+    }, true);
+    // Color #amsg pill smoothly for errors vs progress/info messages
+    const amsg = document.getElementById('amsg');
+    if (amsg) {
+      const classifyMsg = () => {
+        const t = (amsg.textContent || '').toLowerCase();
+        const isErr = /invalid|error|fail|already|weak|wrong|not |needed|limit|expired/.test(t);
+        amsg.classList.toggle('is-err', isErr);
+      };
+      classifyMsg();
+      new MutationObserver(classifyMsg).observe(amsg, { childList: true, characterData: true, subtree: true });
+    }
+    // Replay silky card entrance once auth overlay hides after login
+    new MutationObserver(() => {
+      if (authEl.hidden) {
+        requestAnimationFrame(() => {
+          tabsCtrl && tabsCtrl.update();
+          animateVisibleCards();
+        });
+      }
+    }).observe(authEl, { attributes: true, attributeFilter: ['hidden'] });
   }
 
   /* 3. Silky Staggered Card Entrances on View Switch */
@@ -171,6 +227,10 @@
       const n = parseInt(lvEl.textContent, 10);
       if (!Number.isNaN(n)) tweenNumber(lvEl, n, v => String(v), 'lv');
     }
+    document.querySelectorAll('#stats .big').forEach((el, idx) => {
+      const n = parseInt(el.textContent, 10);
+      if (!Number.isNaN(n)) tweenNumber(el, n, v => String(v), 'stat-' + idx);
+    });
   }
 
   if (typeof window.render === 'function') {
@@ -229,6 +289,7 @@
     tabsCtrl && tabsCtrl.update();
     lbfCtrl && lbfCtrl.update();
     modesCtrl && modesCtrl.update();
+    authSegCtrl && authSegCtrl.update();
   };
   requestAnimationFrame(() => {
     settle();
