@@ -289,7 +289,7 @@ async function save(id,val){
       else localStorage.setItem('khata',JSON.stringify(store));
     }
     $('status').textContent=col?'Saved':'Saved on this device only';
-  }catch(e){$('status').textContent='Not saved. Check your connection and try again.'}
+  }catch(e){try{localStorage.setItem('khata',JSON.stringify(store))}catch(le){}$('status').textContent='Offline — saved locally';window.ARISE_TOAST?.('Sync paused — saved locally.',true)}
   busy[id]=false;
 }
 const editDay=fn=>{const v=JSON.parse(JSON.stringify(day(date)));fn(v);if(v.goal==null||date==localToday()){v.goal=setup().goal;v.hn=setup().habits.length;v.off=setup().off||[]}save('d'+date,v)};
@@ -546,6 +546,6 @@ mute.onclick=()=>{muted=!muted;try{localStorage.setItem('arise-mute',muted?'1':'
 label();render();
 })();
 </script>
-<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="auth-gate.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script><script src="mobile-nav.js"></script>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="features.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="clear-glass.css"><link rel="stylesheet" href="auth-gate.css"><script src="pro.js"></script><script src="profile.js"></script><script src="syllabus.js"></script><script src="timer-ui.js"></script><script src="liquid-glass.js"></script><script src="mobile-nav.js"></script><script src="craft.js"></script>
 </body>
 </html>
