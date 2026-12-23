@@ -1,7 +1,7 @@
 (()=>{
 const cfg=window.ARISE_CONFIG||{},ok=cfg.url&&!cfg.url.startsWith('YOUR')&&window.supabase;
 const sb=ok?window.supabase.createClient(cfg.url,cfg.key):null;
-let ready;const signedIn=new Promise(r=>ready=r);
+window.sb=sb;let ready;const signedIn=new Promise(r=>ready=r);
 window.claude={use:async name=>{
  if(name=='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}};
  const me=await signedIn;
@@ -17,7 +17,7 @@ const g=id=>document.getElementById(id),msg=t=>g('amsg').textContent=t;
 if(!sb){msg('Setup needed: add your Supabase URL and key to config.js.');return}
 const creds=()=>({email:g('email').value.trim(),password:g('pw').value});
 g('af').onsubmit=async e=>{e.preventDefault();msg('Signing in…');const{error}=await sb.auth.signInWithPassword(creds());if(error)msg(error.message)};
-g('aup').onclick=async()=>{if(!g('af').reportValidity())return;msg('Creating your account…');const{data,error}=await sb.auth.signUp({...creds(),options:{emailRedirectTo:location.origin}});msg(error?error.message:data.session?'':'Check your email to confirm your account.')};
+g('aup').onclick=async()=>{if(!g('af').reportValidity())return;msg('Creating your account…');const{data,error}=await sb.auth.signUp({...creds(),options:{emailRedirectTo:location.origin,data:{username:g('uname')?.value.trim().toLowerCase()}}});msg(error?error.message:data.session?'':'Check your email to confirm your account.')};
 g('areset').onclick=async()=>{if(!g('email').reportValidity())return;const{error}=await sb.auth.resetPasswordForEmail(creds().email,{redirectTo:location.origin});msg(error?error.message:'Check your email for the reset link.')};
 let current;
 sb.auth.onAuthStateChange((event,session)=>setTimeout(async()=>{

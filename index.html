@@ -320,7 +320,7 @@ try{Object.assign(T,JSON.parse(localStorage.getItem('arise-timer')))}catch(e){}
 const secs=()=>Math.floor((T.acc+(T.run?Date.now()-T.run:0))/1000);
 const put=o=>{Object.assign(T,o);try{localStorage.setItem('arise-timer',JSON.stringify(T))}catch(e){}tick()};
 const idle=len=>put({len,f:len,run:0,acc:0,brk:0});
-const log=()=>{const s=secs(),min=Math.floor((T.len?Math.min(s,T.len*60):s)/60);if(T.brk||min<1)return;const d=iso(new Date()),v=JSON.parse(JSON.stringify(day(d))),c=setup();v.s.push({id:uid(),sub:T.sub.trim()||'Focus',min});v.goal=c.goal;v.hn=c.habits.length;v.off=c.off||[];save('d'+d,v);$('tmsg').textContent=`Logged ${min} min.`};
+const log=()=>{const s=secs(),min=Math.floor((T.len?Math.min(s,T.len*60):s)/60);if(T.brk||min<1)return;const d=iso(new Date()),v=JSON.parse(JSON.stringify(day(d))),c=setup();v.s.push({id:uid(),sub:T.sub.trim()||'Focus',min,t:1});v.goal=c.goal;v.hn=c.habits.length;v.off=c.off||[];save('d'+d,v);$('tmsg').textContent=`Logged ${min} min.`};
 function tick(){const s=secs(),left=T.len?Math.max(0,T.len*60-s):s;
  $('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  $('tgo').textContent=T.run?'Pause':'Start';
@@ -393,5 +393,6 @@ mute.onclick=()=>{muted=!muted;try{localStorage.setItem('arise-mute',muted?'1':'
 label();render();
 })();
 </script>
+<link rel="stylesheet" href="pro.css"><script src="pro.js"></script>
 </body>
 </html>
