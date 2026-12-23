@@ -97,7 +97,9 @@
   const markLazyImgs = () => {
     document.querySelectorAll('img').forEach(img => {
       const src = img.getAttribute('src') || '';
-      if (!src.includes('wordmark')) img.setAttribute('loading', 'lazy');
+      if (!src.includes('wordmark') && !src.includes('arise-icon') && !src.includes('arise-logo')) {
+        img.setAttribute('loading', 'lazy');
+      }
     });
   };
   markLazyImgs();

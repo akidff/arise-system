@@ -1,10 +1,10 @@
 (()=>{
 const el=h=>{const t=document.createElement('template');t.innerHTML=h;return t.content.firstElementChild},app=$('app'),sb=window.sb,bar=$('tabs');
 const card=$('auth')?.firstElementChild;
-if(card){const box=el('<div></div>');box.append(...card.childNodes);box.querySelector('h1').remove();
- card.append(el('<div class="show"><img src="wordmark.png" alt="Arise System"><h2>Study. Earn XP. Climb the ranks.</h2><p>Focus timer, daily quests and a weekly leaderboard.</p></div>'),box);
+if(card&&!card.classList.contains('cg-shell')){const box=el('<div></div>');box.append(...card.childNodes);box.querySelector('h1').remove();
+ card.append(el('<div class="show"><img src="arise-logo.png" alt="Arise System"><h2>Study. Earn XP. Climb the ranks.</h2><p>Focus timer, daily quests and a weekly leaderboard.</p></div>'),box);
  $('pw').after(el('<input id="uname" placeholder="Username (new accounts, shown on leaderboard)" pattern="[a-z0-9_]{3,20}" autocomplete="username">'))}
-bar.prepend(el('<div id="brand"><img src="wordmark.png" alt="Arise System"></div>'));
+bar.prepend(el('<div id="brand"><img src="arise-logo.png" alt="Arise System"></div>'));
 const me=el('<div id="me"></div>');bar.append(me);
 $('custom').before(el('<button type="button" data-len="90">90m</button>'));
 const fs=$('fs').onsubmit;$('fs').onsubmit=e=>{const raw=+$('min').value;const unit=document.getElementById('min-unit')?.value||'min';const m=unit==='hr'?Math.round(raw*60):Math.round(raw);if(!(m>0)){e.preventDefault();window.ARISE_TOAST?.('Enter a valid positive study duration.',true);return}const editingOld=window.ARISE_EDITING_ID?Number(day(date).s.find(x=>x.id==window.ARISE_EDITING_ID)?.min||0):0;if(m>240||(mins(date)-editingOld+m)>960){e.preventDefault();window.ARISE_TOAST?.('Manual entries: up to 4h each and 16h per day.',true);return}fs(e)};

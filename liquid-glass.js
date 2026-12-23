@@ -84,7 +84,7 @@
   const authEl = document.getElementById('auth');
   const authForm = document.getElementById('af');
   let authSegCtrl = null;
-  if (authEl && authForm && !document.getElementById('auth-seg')) {
+  if (authEl && authForm && !document.getElementById('auth-seg') && !document.getElementById('cg-seg')) {
     authEl.dataset.mode = 'signin';
     const seg = document.createElement('div');
     seg.id = 'auth-seg';

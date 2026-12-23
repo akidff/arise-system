@@ -51,11 +51,95 @@
     }
   };
 
-  document.body.insertAdjacentHTML('beforeend', `<style>#auth{position:fixed;inset:0;z-index:40;background:#040a17;display:grid;place-items:center;padding:16px;overflow:auto;text-align:center}#auth[hidden]{display:none}#auth form{display:grid;gap:10px;width:min(340px,88vw)}#auth a{color:#6fd6ff}</style>
-<div id="auth" hidden><div><h1>Arise System</h1><p>Turn study time into XP, ranks and daily quests.</p><form id="af"><input id="email" type="email" placeholder="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required><button class="go">Sign in</button><button type="button" id="aup">Create account</button><button type="button" id="areset">Forgot password?</button></form><p id="amsg" role="alert"></p><a href="privacy.html">Privacy</a></div></div>`);
+  // Crisp inline SVG icons (zero CDN dependency on auth screen)
+  const IC_GOOGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>';
+  const IC_FB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>';
+  const IC_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+  const IC_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const IC_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
+  const IC_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+  const IC_EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+
+  document.body.insertAdjacentHTML('beforeend', `
+<div id="auth" class="cg-overlay" hidden>
+  <div class="cg-shell">
+    <img src="arise-icon.png" alt="Arise System" class="cg-logo">
+    <div class="cg-card" role="region" aria-label="Authentication">
+      <h1 class="cg-title" id="cg-title">Sign in to Arise System</h1>
+      <p class="cg-sub" id="cg-sub">Focus sessions, syllabus tracking, and weekly rank.</p>
+
+      <div class="cg-seg" id="cg-seg" role="tablist" aria-label="Sign in or create account">
+        <button type="button" role="tab" data-cg-mode="signin" class="is-on" aria-selected="true">Sign In</button>
+        <button type="button" role="tab" data-cg-mode="signup" aria-selected="false">Create Account</button>
+      </div>
+
+      <div class="cg-oauth">
+        <button type="button" class="cg-oauth-btn" id="oa-google" aria-label="Continue with Google">${IC_GOOGLE}<span>Google</span></button>
+        <button type="button" class="cg-oauth-btn" id="oa-facebook" aria-label="Continue with Facebook">${IC_FB}<span>Facebook</span></button>
+      </div>
+
+      <div class="cg-div">or continue with email</div>
+
+      <form id="af" novalidate>
+        <div class="cg-field" id="cg-uname-wrap" hidden>
+          <label for="uname">Username (@handle)</label>
+          <div class="cg-input-wrap">
+            <span class="cg-ic">${IC_USER}</span>
+            <input id="uname" type="text" placeholder="e.g. arif_hsc" pattern="[a-z0-9_]{3,20}" autocomplete="username">
+          </div>
+        </div>
+
+        <div class="cg-field">
+          <label for="email">Email</label>
+          <div class="cg-input-wrap">
+            <span class="cg-ic">${IC_MAIL}</span>
+            <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+        </div>
+
+        <div class="cg-field">
+          <div class="cg-label-row">
+            <label for="pw">Password</label>
+            <button type="button" id="areset">Forgot password?</button>
+          </div>
+          <div class="cg-input-wrap">
+            <span class="cg-ic">${IC_LOCK}</span>
+            <input id="pw" type="password" placeholder="8+ characters" autocomplete="current-password" minlength="8" required>
+            <button type="button" class="cg-pw-toggle" id="cg-pw-eye" aria-label="Show password">${IC_EYE}</button>
+          </div>
+        </div>
+
+        <button type="submit" id="cg-submit">Sign In</button>
+      </form>
+
+      <div id="amsg" role="alert" aria-live="polite"></div>
+    </div>
+
+    <div class="cg-status-pill" aria-label="Season status">
+      <span class="cg-live-dot" aria-hidden="true"></span>
+      <span>Season 01 Live · Focus &amp; Rank</span>
+    </div>
+
+    <footer class="cg-footer">
+      <a href="privacy.html">Privacy Policy</a>
+      <span aria-hidden="true">·</span>
+      <a href="privacy.html">Terms</a>
+    </footer>
+  </div>
+</div>`);
 
   const g = id => document.getElementById(id);
-  const msg = t => { const el = g('amsg'); if (el) el.textContent = t; };
+  let mode = 'signin';
+  let authBusy = false;
+
+  const setMsg = (t, tone = 'info') => {
+    const el = g('amsg');
+    if (!el) return;
+    el.textContent = t || '';
+    el.classList.toggle('is-err', tone === 'err');
+    el.classList.toggle('is-ok', tone === 'ok');
+  };
+
   let bootDone = false;
   const finishBoot = () => {
     if (bootDone) return;
@@ -70,23 +154,31 @@
 
   const friendlyAuthErr = err => {
     const raw = String(err?.message || err || '').toLowerCase();
+    if (/provider is not enabled|unsupported provider/.test(raw)) return 'This social login provider is not enabled yet in Supabase Auth.';
     if (/invalid login|invalid credentials/.test(raw)) return 'Incorrect email or password.';
     if (/email not confirmed/.test(raw)) return 'Please confirm your email address before signing in.';
     if (/already registered|user already exists/.test(raw)) return 'An account with this email already exists.';
     if (/rate limit|too many requests/.test(raw)) return 'Too many attempts. Please wait a minute and try again.';
     if (/weak password|at least 6|at least 8/.test(raw)) return 'Password must be at least 8 characters long.';
-    if (/different credential|linked/.test(raw)) return 'This email is already linked to another sign-in method.';
-    if (/popup.*closed|cancelled/.test(raw)) return 'Sign-in window was closed before completing.';
-    if (/network|fetch/.test(raw)) return 'Network error. Check your internet connection.';
+    if (/different credential|linked|identity.*already/.test(raw)) return 'This email is already linked to another sign-in method. Use that provider instead.';
+    if (/popup.*closed|cancelled|access_denied/.test(raw)) return 'Sign-in was cancelled before completing.';
+    if (/network|fetch/.test(raw)) return 'Network error. Check your internet connection and try again.';
     return err?.message || 'Something went wrong. Please try again.';
   };
+
+  // Show/hide OAuth errors returned in URL hash/query after redirect
+  try {
+    const q = new URLSearchParams(location.search);
+    const h = new URLSearchParams(location.hash.slice(1));
+    const urlErr = q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error');
+    if (urlErr) setMsg(friendlyAuthErr(decodeURIComponent(urlErr.replace(/\+/g, ' '))), 'err');
+  } catch (e) {}
 
   // Reusable frosted in-app modal (replaces alert/confirm/prompt)
   function openModal({ title, bodyHtml, okText = 'Confirm', cancelText = 'Cancel', danger = false, onConfirm }) {
     document.getElementById('arise-auth-modal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'arise-auth-modal';
-    modal.className = 'syl-confirm-overlay';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(5,10,22,0.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);';
@@ -121,74 +213,150 @@
     });
   }
 
+  // Segmented Mode Toggle (Sign In / Create Account)
+  const setMode = next => {
+    mode = next === 'signup' ? 'signup' : 'signin';
+    g('cg-title').textContent = mode === 'signup' ? 'Create your Arise account' : 'Sign in to Arise System';
+    g('cg-sub').textContent = mode === 'signup' ? 'Start tracking focus, syllabus progress, and rank.' : 'Focus sessions, syllabus tracking, and weekly rank.';
+    g('cg-uname-wrap').hidden = mode !== 'signup';
+    g('areset').hidden = mode === 'signup';
+    g('cg-submit').textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
+    g('pw').setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+    g('cg-seg').querySelectorAll('button').forEach(b => {
+      const on = b.dataset.cgMode === mode;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    setMsg('');
+  };
+  g('cg-seg').addEventListener('click', e => {
+    const b = e.target.closest('[data-cg-mode]');
+    if (b && !authBusy) setMode(b.dataset.cgMode);
+  });
+
+  // Password show/hide toggle
+  g('cg-pw-eye').addEventListener('click', () => {
+    const pw = g('pw');
+    const showing = pw.type === 'text';
+    pw.type = showing ? 'password' : 'text';
+    g('cg-pw-eye').innerHTML = showing ? IC_EYE : IC_EYE_OFF;
+    g('cg-pw-eye').setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+  });
+
   if (!sb) {
     g('auth').hidden = false;
-    msg('Setup needed: add your Supabase URL and key to config.js.');
+    setMsg('Setup needed: add your Supabase URL and key to config.js.', 'err');
     finishBoot();
     return;
   }
 
-  const creds = () => ({ email: g('email').value.trim(), password: g('pw').value });
-  let authBusy = false;
-  const setAuthBusy = b => {
+  const setBusy = (b, label = '') => {
     authBusy = b;
-    ['aup', 'areset'].forEach(id => { const el = g(id); if (el) el.disabled = b; });
-    const sub = g('af')?.querySelector('button.go');
-    if (sub) sub.disabled = b;
+    ['oa-google', 'oa-facebook', 'areset', 'cg-submit'].forEach(id => {
+      const el = g(id);
+      if (el) el.disabled = b;
+    });
+    const sub = g('cg-submit');
+    if (sub) {
+      sub.innerHTML = b && label
+        ? `<span class="cg-spin" aria-hidden="true"></span><span>${label}</span>`
+        : (mode === 'signup' ? 'Create Account' : 'Sign In');
+    }
   };
 
+  // Direct Google & Facebook OAuth
+  async function startOAuth(provider, btnId, origIcon, label) {
+    if (authBusy) return;
+    const btn = g(btnId);
+    setBusy(true);
+    setMsg('');
+    if (btn) btn.innerHTML = `<span class="cg-spin" aria-hidden="true"></span><span>Connecting…</span>`;
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: location.origin }
+      });
+      if (error) throw error;
+    } catch (err) {
+      setMsg(friendlyAuthErr(err), 'err');
+      setBusy(false);
+      if (btn) btn.innerHTML = `${origIcon}<span>${label}</span>`;
+    }
+  }
+  g('oa-google').addEventListener('click', () => startOAuth('google', 'oa-google', IC_GOOGLE, 'Google'));
+  g('oa-facebook').addEventListener('click', () => startOAuth('facebook', 'oa-facebook', IC_FB, 'Facebook'));
+
+  // Email / Password Sign In & Create Account
   g('af').onsubmit = async e => {
     e.preventDefault();
     if (authBusy) return;
-    if (!g('af').reportValidity()) return;
-    setAuthBusy(true);
-    msg('Signing in…');
-    try {
-      const { error } = await sb.auth.signInWithPassword(creds());
-      if (error) msg(friendlyAuthErr(error));
-    } catch (err) {
-      msg(friendlyAuthErr(err));
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  g('aup').onclick = async () => {
-    if (authBusy) return;
-    if (!g('af').reportValidity()) return;
-    const uname = (g('uname')?.value || '').trim().toLowerCase();
-    if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) {
-      msg('Username must be 3–20 lowercase letters, numbers, or underscores.');
+    const email = g('email').value.trim();
+    const password = g('pw').value;
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      setMsg('Please enter a valid email address.', 'err');
+      g('email').focus();
       return;
     }
-    setAuthBusy(true);
-    msg('Creating your account…');
-    try {
-      const { data, error } = await sb.auth.signUp({
-        ...creds(),
-        options: { emailRedirectTo: location.origin, data: uname ? { username: uname } : {} }
-      });
-      if (error) msg(friendlyAuthErr(error));
-      else msg(data.session ? '' : 'Check your email to confirm your account.');
-    } catch (err) {
-      msg(friendlyAuthErr(err));
-    } finally {
-      setAuthBusy(false);
+    if (!password || password.length < 8) {
+      setMsg('Password must be at least 8 characters long.', 'err');
+      g('pw').focus();
+      return;
+    }
+
+    if (mode === 'signup') {
+      const uname = (g('uname').value || '').trim().toLowerCase();
+      if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) {
+        setMsg('Username must be 3–20 lowercase letters, numbers, or underscores.', 'err');
+        g('uname').focus();
+        return;
+      }
+      setBusy(true, 'Creating account…');
+      setMsg('');
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: location.origin, data: uname ? { username: uname } : {} }
+        });
+        if (error) setMsg(friendlyAuthErr(error), 'err');
+        else if (!data.session) setMsg('Check your email to confirm your account, then sign in.', 'ok');
+      } catch (err) {
+        setMsg(friendlyAuthErr(err), 'err');
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      setBusy(true, 'Signing in…');
+      setMsg('');
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) setMsg(friendlyAuthErr(error), 'err');
+      } catch (err) {
+        setMsg(friendlyAuthErr(err), 'err');
+      } finally {
+        setBusy(false);
+      }
     }
   };
 
+  // Forgot Password
   g('areset').onclick = async () => {
     if (authBusy) return;
-    if (!g('email').reportValidity()) return;
-    setAuthBusy(true);
-    msg('Sending reset link…');
+    const email = g('email').value.trim();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      setMsg('Enter your email address first, then click Forgot password?', 'err');
+      g('email').focus();
+      return;
+    }
+    setBusy(true, 'Sending link…');
     try {
-      const { error } = await sb.auth.resetPasswordForEmail(creds().email, { redirectTo: location.origin });
-      msg(error ? friendlyAuthErr(error) : 'Check your email for the password reset link.');
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+      if (error) setMsg(friendlyAuthErr(error), 'err');
+      else setMsg('Check your email for the password reset link.', 'ok');
     } catch (err) {
-      msg(friendlyAuthErr(err));
+      setMsg(friendlyAuthErr(err), 'err');
     } finally {
-      setAuthBusy(false);
+      setBusy(false);
     }
   };
 
@@ -213,12 +381,10 @@
     finishBoot();
   };
 
-  // Explicit initial session check prevents login/dashboard flash on load
   sb.auth.getSession()
     .then(({ data }) => applySession(data?.session || null))
     .catch(() => applySession(null));
 
-  // Safety fallback in case network stalls
   setTimeout(finishBoot, 4000);
 
   sb.auth.onAuthStateChange((event, session) => setTimeout(async () => {

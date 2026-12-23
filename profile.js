@@ -27,7 +27,12 @@
     return s.slice(0, 2).toUpperCase();
   };
 
-  const safeImgUrl = url => (typeof url === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(url)) ? url : '';
+  const safeImgUrl = url => {
+    if (typeof url !== 'string') return '';
+    if (/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(url)) return url;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+    return '';
+  };
 
   const avatarHtml = (url, name, cls = '') => {
     const src = safeImgUrl(url);
@@ -508,16 +513,31 @@
               .toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16);
             let candidate = rawBase.length >= 3 ? rawBase : ('hunter_' + Math.floor(100 + Math.random() * 899));
             const disp = (user.user_metadata?.full_name || user.user_metadata?.name || candidate).slice(0, 40);
-            const makePayload = un => ({ user_id: id, username: un, display_name: disp, track: 'HSC', public: true });
+            const oauthAvatar = safeImgUrl(user.user_metadata?.avatar_url || user.user_metadata?.picture || '');
+            const makePayload = un => ({
+              user_id: id,
+              username: un,
+              display_name: disp,
+              track: 'HSC',
+              public: true,
+              ...(oauthAvatar ? { avatar_url: oauthAvatar } : {})
+            });
             let res = await window.sb.from('profiles').insert(makePayload(candidate));
+            if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204')) {
+              res = await window.sb.from('profiles').insert({ user_id: id, username: candidate, display_name: disp, track: 'HSC', public: true });
+            }
             if (res.error && res.error.code === '23505') {
               candidate = candidate.slice(0, 14) + Math.floor(100 + Math.random() * 899);
               res = await window.sb.from('profiles').insert(makePayload(candidate));
+              if (res.error && (res.error.code === '42703' || res.error.code === 'PGRST204')) {
+                res = await window.sb.from('profiles').insert({ user_id: id, username: candidate, display_name: disp, track: 'HSC', public: true });
+              }
             }
             if (!res.error) {
-              profile = { ...profile, username: candidate, display_name: disp };
+              profile = { ...profile, username: candidate, display_name: disp, avatar_url: oauthAvatar };
               fillForm(profile);
-              refreshLeaderboard();
+              const defer = window.requestIdleCallback || (fn => setTimeout(fn, 180));
+              defer(() => refreshLeaderboard());
             }
           }
         }
