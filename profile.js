@@ -434,11 +434,11 @@
       const behind = (list, i) => i > 0 ? `${list[i - 1].xp - list[i].xp + 1} XP to pass #${i} @${esc(list[i - 1].username)}` : 'You are in the lead';
 
       podium.innerHTML = rows.slice(0, 3).map((r, i) =>
-        `<div style="border-top-color:${['#D4AF37', '#A8B0BC', '#B87333'][i]}"><b class="num">#${i + 1}</b>${whoBlock(r, true)}<div class="num">${r.xp} XP, ${fmt(+r.minutes)}</div><small>${rank(lbLevel(+r.total_xp))}, ${r.streak} day streak</small></div>`
+        `<div style="border-top-color:${['#D4AF37', '#A8B0BC', '#B87333'][i]}"><b class="num">#${i + 1}</b>${whoBlock(r, true)}<div class="num">${r.xp} XP, ${fmt(+r.minutes)}</div><small>${esc(r.rank_tier)}, ${r.streak} day streak</small></div>`
       ).join('');
 
       rowsEl.innerHTML = rows.map((r, i) =>
-        `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}${mode === 'Week' && i < 5 ? ' ↑' : ''}</td><td>${whoBlock(r, false)}</td><td>${rank(lbLevel(+r.total_xp))}</td><td>${fmt(+r.minutes)}</td><td>${r.streak}</td><td>${r.xp}</td></tr>`
+        `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}${mode === 'Week' && i < 5 ? ' ↑' : ''}</td><td>${whoBlock(r, false)}</td><td>${esc(r.rank_tier)}</td><td>${fmt(+r.minutes)}</td><td>${r.streak}</td><td>${r.xp}</td></tr>`
       ).join('') || '<tr><td colspan="6">No hunters in this view yet.</td></tr>';
 
       if (standing) {

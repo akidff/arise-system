@@ -378,6 +378,7 @@
   };
 
   const todayStr = () => (typeof localToday === 'function' ? localToday() : iso(new Date()));
+  const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? c : '#3B82F6';
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
   const addDays = (s, n) => shift(s, n);
   const fmtShort = s => new Date(s + 'T12:00').toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1015,7 +1016,7 @@
     const nextHtml = recs.length
       ? recs.map(r => `
         <div class="next-item">
-          <span class="subj-dot" style="background:${r.color}"></span>
+          <span class="subj-dot" style="background:${safeColor(r.color)}"></span>
           <div class="next-item-info">
             <b>${esc(r.title)}</b>
             <small>${esc(r.subName)} · ${r.prio === 'weak' ? 'অগ্রাধিকার' : r.status === 'in_progress' ? 'চলমান' : r.subjPct + '% সম্পন্ন'}</small>
@@ -1084,13 +1085,13 @@
       return `
         <div class="subj-card ${isOpen ? 'open' : ''}">
           <button type="button" class="subj-head" data-toggle-sub="${sub.id}">
-            <span class="subj-dot" style="background:${sub.color || '#3B82F6'}"></span>
+            <span class="subj-dot" style="background:${safeColor(sub.color)}"></span>
             <div class="subj-meta">
               <div class="subj-meta-top">
                 <b>${esc(sub.name)}</b>
                 <span class="subj-pct">${sp.pct}% · ${sp.done}/${sp.total}টি অধ্যায়</span>
               </div>
-              <div class="syl-bar"><i style="width:${sp.pct}%;background:${sub.color || '#3B82F6'}"></i></div>
+              <div class="syl-bar"><i style="width:${sp.pct}%;background:${safeColor(sub.color)}"></i></div>
             </div>
             <span class="subj-chev">›</span>
           </button>
@@ -1121,7 +1122,7 @@
     const recs = getRecommendations(3);
     document.getElementById('syl-next').innerHTML = recs.length ? recs.map(r => `
       <div class="next-item">
-        <span class="subj-dot" style="background:${r.color}"></span>
+        <span class="subj-dot" style="background:${safeColor(r.color)}"></span>
         <div class="next-item-info">
           <b>${esc(r.title)}</b>
           <small>${esc(r.subName)}${r.dLeft != null ? ` · D-${r.dLeft} (${esc(r.examTitle)})` : ''} · ${r.prio === 'weak' ? 'দুর্বল / অগ্রাধিকার' : r.status === 'in_progress' ? 'চলমান' : r.subjPct + '% সম্পন্ন'}</small>
@@ -1193,7 +1194,7 @@
         : (d.items.length
           ? d.items.map(it => {
               const done = chStatusMap.get(it.chId) === 'done';
-              return `<div class="plan-item ${done ? 'done' : ''}"><label><input type="checkbox" data-plan-done="${it.subjId}:${it.chId}" ${done ? 'checked' : ''}><span class="subj-dot" style="background:${it.color}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Timer</button></div>`;
+              return `<div class="plan-item ${done ? 'done' : ''}"><label><input type="checkbox" data-plan-done="${esc(it.subjId)}:${esc(it.chId)}" ${done ? 'checked' : ''}><span class="subj-dot" style="background:${safeColor(it.color)}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Timer</button></div>`;
             }).join('')
           : '<small>হালকা রিভিশন / ক্যাচ-আপ দিন।</small>');
       html += `<div class="${cls}"><div class="plan-day-head"><strong>${esc(fmtShort(d.date))}${isT ? ' · Today' : ''}</strong>${d.isBuffer ? '<span class="pace-pill pace-warn">রিভিশন</span>' : uncheckedPast ? '<span class="pace-pill pace-bad">মিসড</span>' : ''}</div>${body}</div>`;
