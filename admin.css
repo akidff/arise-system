@@ -1,0 +1,175 @@
+/* Arise System: Owner-Only Admin Panel (Clear Liquid Glass + Tabular Numbers) */
+
+#admin-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+#admin-page[style*="display: none"], #admin-page[style*="display:none"] {
+  display: none !important;
+}
+
+.adm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.adm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 700 0.7rem 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em;
+  color: #BAE6FD;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+.adm-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.adm-kpi {
+  padding: 18px;
+  border-radius: 16px;
+  display: grid;
+  gap: 6px;
+  contain: layout style;
+}
+.adm-kpi small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(214, 226, 245, 0.78);
+}
+.adm-kpi strong {
+  font: 700 1.85rem/1.1 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #F5F8FF;
+}
+.adm-kpi span {
+  font-size: 0.76rem;
+  color: rgba(214, 226, 245, 0.72);
+}
+
+.adm-2col {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.adm-2col > section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 14-Day Activity Chart */
+.adm-chart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  height: 170px;
+  padding-top: 12px;
+}
+.adm-bar-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.adm-bar-track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.adm-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #22D3EE, #1D63ED);
+  transform-origin: bottom center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.adm-bar-col small {
+  font: 500 0.64rem 'JetBrains Mono', monospace;
+  color: rgba(214, 226, 245, 0.68);
+  white-space: nowrap;
+}
+
+/* Track Breakdown Bars */
+.adm-tracks {
+  display: grid;
+  gap: 12px;
+}
+.adm-track-row {
+  display: grid;
+  gap: 5px;
+}
+.adm-track-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-family: 'Hind Siliguri', 'Inter', sans-serif;
+}
+.adm-track-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.adm-track-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1D63ED, #22D3EE);
+}
+
+/* Flag & Signup Rows */
+.adm-tbl-wrap {
+  overflow-x: auto;
+}
+.adm-mod-btn {
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.adm-mod-btn.is-hide {
+  color: #FECACA;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+@media (max-width: 1023px) {
+  .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-2col { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .adm-mod-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+}
+@media (max-width: 640px) {
+  .adm-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .adm-kpi strong { font-size: 1.45rem; }
+  .adm-chart { gap: 3px; height: 140px; }
+  .adm-bar-col small { display: none; }
+}
