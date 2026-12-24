@@ -410,6 +410,90 @@
   const openSubjects = new Set();
   const bulkOpen = new Set();
   const recallHistOpen = new Set();
+  const openExamCards = new Set();
+  const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const toBnNum = n => String(n).replace(/\d/g, d => BN_DIGITS[+d] || d);
+
+  // Resolves an exam's exact scoped chapters & custom topics (backward-compatible with legacy subjectIds-only exams)
+  function resolveExamItems(exam, syl = getSyl()) {
+    if (!exam) return [];
+    const subMap = new Map((syl.subjects || []).map(s => [s.id, s]));
+    if (Array.isArray(exam.selectedChapters) && exam.selectedChapters.length > 0) {
+      const items = [];
+      exam.selectedChapters.forEach(entry => {
+        if (!entry) return;
+        if (entry.isCustom && entry.customTitle) {
+          const sub = entry.subjectId ? subMap.get(entry.subjectId) : null;
+          const cid = entry.id || ('cu_' + String(entry.customTitle).slice(0, 20));
+          items.push({
+            key: `cu:${cid}`,
+            customId: cid,
+            subjectId: entry.subjectId || '',
+            subjName: sub?.name || 'কাস্টম টপিক',
+            color: sub?.color || '#38BDF8',
+            chapterId: '',
+            title: String(entry.customTitle),
+            status: entry.done ? 'done' : 'not_started',
+            prio: 'normal',
+            done: !!entry.done,
+            isCustom: true
+          });
+        } else if (entry.chapterId) {
+          const sub = subMap.get(entry.subjectId);
+          const ch = sub?.chapters?.find(x => x.id === entry.chapterId);
+          if (sub && ch) {
+            items.push({
+              key: `ch:${sub.id}:${ch.id}`,
+              customId: '',
+              subjectId: sub.id,
+              subjName: sub.name,
+              color: sub.color || '#3B82F6',
+              chapterId: ch.id,
+              title: ch.title,
+              status: ch.status || 'not_started',
+              prio: ch.prio || 'normal',
+              done: ch.status === 'done',
+              isCustom: false
+            });
+          }
+        }
+      });
+      return items;
+    }
+
+    // Legacy fallback: exams created without selectedChapters use all chapters of subjectIds (or all subjects)
+    const inc = Array.isArray(exam.subjectIds) && exam.subjectIds.length
+      ? (syl.subjects || []).filter(s => exam.subjectIds.includes(s.id))
+      : (syl.subjects || []);
+    const fallback = [];
+    inc.forEach(sub => {
+      (sub.chapters || []).forEach(ch => {
+        fallback.push({
+          key: `ch:${sub.id}:${ch.id}`,
+          customId: '',
+          subjectId: sub.id,
+          subjName: sub.name,
+          color: sub.color || '#3B82F6',
+          chapterId: ch.id,
+          title: ch.title,
+          status: ch.status || 'not_started',
+          prio: ch.prio || 'normal',
+          done: ch.status === 'done',
+          isCustom: false
+        });
+      });
+    });
+    return fallback;
+  }
+
+  function toggleExamCustomTopic(examId, customId, isDone) {
+    updateSetup(c => {
+      const ex = (c.exams || []).find(x => x.id === examId);
+      if (!ex || !Array.isArray(ex.selectedChapters)) return;
+      const item = ex.selectedChapters.find(t => t && t.isCustom && t.id === customId);
+      if (item) item.done = !!isDone;
+    });
+  }
 
   function calcStats() {
     const syl = getSyl();
@@ -436,16 +520,12 @@
     const t = todayStr();
     const dLeft = daysBetween(t, exam.date);
     const syl = getSyl();
-    const inc = Array.isArray(exam.subjectIds) && exam.subjectIds.length
-      ? syl.subjects.filter(s => exam.subjectIds.includes(s.id))
-      : syl.subjects;
-    let total = 0, done = 0;
-    inc.forEach(s => {
-      const chs = s.chapters || [];
-      total += chs.length;
-      done += chs.filter(c => c.status === 'done').length;
-    });
+    const items = resolveExamItems(exam, syl);
+    const total = items.length;
+    const done = items.filter(it => it.done).length;
     const rem = total - done;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const subjCount = new Set(items.map(it => it.subjectId || '__custom__')).size;
     const bufferDays = dLeft >= 5 ? Math.max(1, Math.round(dLeft * 0.18)) : 0;
     const studyDays = Math.max(1, dLeft - bufferDays);
     const needed = rem > 0 ? +(rem / studyDays).toFixed(1) : 0;
@@ -454,35 +534,60 @@
     if (rem === 0 && total > 0) { health = 'Ready'; cls = 'pace-ok'; }
     else if (dLeft < 0 || needed > cap * 1.35 || (dLeft === 0 && rem > 0)) { health = 'Urgent'; cls = 'pace-bad'; }
     else if (needed > cap) { health = 'Pick Up Pace'; cls = 'pace-warn'; }
-    return { dLeft, total, done, rem, bufferDays, studyDays, needed, cap, health, cls, subjects: inc };
+    return { dLeft, total, done, rem, pct, subjCount, bufferDays, studyDays, needed, cap, health, cls, items };
   }
 
   function getRecommendations(limit = 3) {
     const syl = getSyl();
     const stats = calcStats();
-    const upcoming = getExams().filter(e => e.date >= todayStr()).sort((a, b) => a.date.localeCompare(b.date));
+    const t = todayStr();
+    const upcoming = getExams().filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date));
     const list = [];
+    const seenKeys = new Set();
 
+    // Prioritize unfinished chapters & custom topics explicitly scoped inside nearest upcoming exams first
+    upcoming.forEach(ex => {
+      const dLeft = daysBetween(t, ex.date);
+      const items = resolveExamItems(ex, syl);
+      items.forEach(it => {
+        if (it.done || seenKeys.has(it.key)) return;
+        seenKeys.add(it.key);
+        const sp = it.subjectId ? (stats.perSubj.get(it.subjectId) || { pct: 0 }) : { pct: 0 };
+        let score = 150 + Math.max(0, 120 - Math.min(dLeft, 120));
+        score += (100 - sp.pct) * 0.4;
+        if (it.status === 'in_progress') score += 45;
+        else if (it.status === 'revision') score += 25;
+        if (it.prio === 'weak') score += 35;
+        else if (it.prio === 'normal') score += 10;
+        list.push({
+          subId: it.subjectId,
+          subName: it.subjName,
+          color: it.color || '#3B82F6',
+          chId: it.chapterId,
+          title: it.title,
+          status: it.status,
+          prio: it.prio,
+          subjPct: sp.pct,
+          examTitle: ex.title,
+          dLeft,
+          isCustom: it.isCustom,
+          score
+        });
+      });
+    });
+
+    // Fill remaining slots from general syllabus if fewer than limit
     syl.subjects.forEach(sub => {
       const sp = stats.perSubj.get(sub.id) || { pct: 0 };
-      let nearestDays = 9999, examTitle = '';
-      for (const ex of upcoming) {
-        if (!ex.subjectIds?.length || ex.subjectIds.includes(sub.id)) {
-          nearestDays = daysBetween(todayStr(), ex.date);
-          examTitle = ex.title;
-          break;
-        }
-      }
       (sub.chapters || []).forEach(ch => {
-        if (ch.status === 'done') return;
-        let score = 0;
-        if (nearestDays < 9999) score += Math.max(0, 120 - Math.min(nearestDays, 120));
-        score += (100 - sp.pct) * 0.6;
+        const key = `ch:${sub.id}:${ch.id}`;
+        if (ch.status === 'done' || seenKeys.has(key)) return;
+        seenKeys.add(key);
+        let score = (100 - sp.pct) * 0.6;
         if (ch.status === 'in_progress') score += 45;
         else if (ch.status === 'revision') score += 25;
         if (ch.prio === 'weak') score += 35;
         else if (ch.prio === 'normal') score += 10;
-
         list.push({
           subId: sub.id,
           subName: sub.name,
@@ -492,8 +597,9 @@
           status: ch.status,
           prio: ch.prio,
           subjPct: sp.pct,
-          examTitle,
-          dLeft: nearestDays < 9999 ? nearestDays : null,
+          examTitle: '',
+          dLeft: null,
+          isCustom: false,
           score
         });
       });
@@ -560,21 +666,35 @@
 
     const syl = getSyl();
     const stats = calcStats();
-    const inc = (exam.subjectIds?.length)
-      ? syl.subjects.filter(s => exam.subjectIds.includes(s.id))
-      : syl.subjects;
+    const scoped = resolveExamItems(exam, syl).filter(it => !it.done);
+    if (!scoped.length) return toast('এই পরীক্ষার সব নির্বাচিত অধ্যায়/টপিক সম্পন্ন!');
 
-    const queues = inc.map(sub => {
-      const sp = stats.perSubj.get(sub.id) || { pct: 0 };
-      const chs = (sub.chapters || [])
-        .filter(ch => ch.status !== 'done')
-        .sort((a, b) => {
-          const w = c => (c.status === 'in_progress' ? 0 : c.status === 'revision' ? 1 : 2) * 10 + (c.prio === 'weak' ? 0 : c.prio === 'normal' ? 1 : 2);
-          return w(a) - w(b);
-        })
-        .map(ch => ({ subjId: sub.id, subjName: sub.name, color: sub.color || '#3B82F6', chId: ch.id, title: ch.title }));
-      return { pct: sp.pct, chs };
-    }).filter(q => q.chs.length > 0).sort((a, b) => a.pct - b.pct);
+    // Group strictly by subject to interleave evenly, sorting Weak / In Progress items first
+    const bySubj = new Map();
+    scoped.forEach(it => {
+      const k = it.subjectId || '__custom__';
+      if (!bySubj.has(k)) {
+        const sp = it.subjectId ? (stats.perSubj.get(it.subjectId) || { pct: 0 }) : { pct: 0 };
+        bySubj.set(k, { pct: sp.pct, chs: [] });
+      }
+      bySubj.get(k).chs.push(it);
+    });
+
+    const rankWeight = c => (c.status === 'in_progress' ? 0 : c.status === 'revision' ? 1 : 2) * 10 + (c.prio === 'weak' ? 0 : c.prio === 'normal' ? 1 : 2);
+    const queues = [...bySubj.values()].map(q => ({
+      pct: q.pct,
+      chs: q.chs
+        .sort((a, b) => rankWeight(a) - rankWeight(b))
+        .map(it => ({
+          subjId: it.subjectId,
+          subjName: it.subjName,
+          color: it.color || '#3B82F6',
+          chId: it.chapterId || '',
+          customId: it.customId || '',
+          isCustom: !!it.isCustom,
+          title: it.title
+        }))
+    })).sort((a, b) => a.pct - b.pct);
 
     const flat = [];
     let added = true;
@@ -584,7 +704,6 @@
         if (q.chs.length) { flat.push(q.chs.shift()); added = true; }
       }
     }
-    if (!flat.length) return toast('এই পরীক্ষার সব অধ্যায় সম্পন্ন!');
 
     const bufferDays = dLeft >= 5 ? Math.max(1, Math.round(dLeft * 0.18)) : 0;
     const studyDays = Math.max(1, dLeft - bufferDays);
@@ -606,7 +725,7 @@
         days
       };
     });
-    toast(`প্ল্যান তৈরি: ${flat.length}টি অধ্যায়, ${studyDays} দিন (+${bufferDays} দিন রিভিশন বাফার)।`);
+    toast(`প্ল্যান তৈরি: ${flat.length}টি অধ্যায়/টপিক, ${studyDays} দিন (+${bufferDays} দিন রিভিশন বাফার)।`);
   }
 
   function rescheduleMissed() {
@@ -616,24 +735,30 @@
     const syl = getSyl();
     const doneSet = new Set();
     syl.subjects.forEach(s => (s.chapters || []).forEach(ch => { if (ch.status === 'done') doneSet.add(ch.id); }));
+    const customDoneSet = new Set();
+    const linkedExam = getExams().find(e => e.id === plan.examId);
+    if (linkedExam && Array.isArray(linkedExam.selectedChapters)) {
+      linkedExam.selectedChapters.forEach(sc => { if (sc?.isCustom && sc.done && sc.id) customDoneSet.add(sc.id); });
+    }
 
     const missed = [];
     plan.days.forEach(d => {
       if (d.date < t && !d.isBuffer) {
         const keep = [];
         d.items.forEach(it => {
-          if (doneSet.has(it.chId)) keep.push(it);
+          const isDone = it.isCustom ? customDoneSet.has(it.customId) : doneSet.has(it.chId);
+          if (isDone) keep.push(it);
           else missed.push(it);
         });
         d.items = keep;
       }
     });
-    if (!missed.length) return toast('কোনো মিসড অধ্যায় নেই!');
+    if (!missed.length) return toast('কোনো মিসড অধ্যায় বা টপিক নেই!');
     const targets = plan.days.filter(d => d.date >= t && !d.isBuffer);
     if (!targets.length) return toast('কোনো সক্রিয় দিন বাকি নেই — প্ল্যান রিফ্রেশ করো।', true);
     missed.forEach((it, idx) => { targets[idx % targets.length].items.push(it); });
     updateSetup(c => { c.plan = plan; });
-    toast(`${missed.length}টি মিসড অধ্যায় সামনে সরানো হয়েছে।`);
+    toast(`${missed.length}টি মিসড অধ্যায়/টপিক সামনে সরানো হয়েছে।`);
   }
 
   function loadGroupSyllabus(groupKey, replaceAll) {
@@ -753,16 +878,10 @@
     </section>
 
     <section>
-      <h2>আসন্ন পরীক্ষা ও কাউন্টডাউন (Upcoming Exams)</h2>
-      <form id="exam-form" class="prof-designer" style="gap:10px">
-        <div class="prof-grid">
-          <div class="prof-field"><label for="ex-title">পরীক্ষার নাম</label><input id="ex-title" placeholder="যেমন: HSC বোর্ড পরীক্ষা" required></div>
-          <div class="prof-field"><label for="ex-date">পরীক্ষার তারিখ</label><input id="ex-date" type="date" required></div>
-          <div class="prof-field"><label for="ex-cap">দৈনিক লক্ষ্য (অধ্যায়/দিন)</label><input id="ex-cap" type="number" min="0.5" max="20" step="0.5" value="2" required></div>
-        </div>
-        <div class="prof-field"><span>অন্তর্ভুক্ত বিষয়সমূহ (খালি রাখলে সব বিষয়)</span><div id="ex-subjs" class="exam-subj-checks"></div></div>
-        <div class="row" style="margin:0"><button class="go" type="submit">Add Exam</button></div>
-      </form>
+      <div class="syl-subbar" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">আসন্ন পরীক্ষা ও কাউন্টডাউন (Upcoming Exams)</h2>
+        <button type="button" class="go" id="open-exam-modal">+ Add Exam</button>
+      </div>
       <div id="exam-list" class="exam-grid"></div>
     </section>
 
@@ -941,12 +1060,36 @@
       renderSyllabus();
       return;
     }
+    const editEx = e.target.closest('[data-edit-exam]');
+    if (editEx) {
+      const ex = getExams().find(x => x.id === editEx.dataset.editExam);
+      if (ex) openExamModal(ex);
+      return;
+    }
+    const togEx = e.target.closest('[data-toggle-exam]');
+    if (togEx) {
+      const id = togEx.dataset.toggleExam;
+      if (openExamCards.has(id)) openExamCards.delete(id); else openExamCards.add(id);
+      renderSyllabus();
+      return;
+    }
+    const genEx = e.target.closest('[data-gen-exam]');
+    if (genEx) {
+      if (planGenLock) return;
+      planGenLock = true;
+      const eid = genEx.dataset.genExam;
+      const sel = document.getElementById('plan-exam-sel');
+      if (sel) sel.value = eid;
+      generatePlan(eid);
+      setTimeout(() => { planGenLock = false; }, 400);
+      return;
+    }
     const delEx = e.target.closest('[data-del-exam]');
     if (delEx) {
       const id = delEx.dataset.delExam;
+      openExamCards.delete(id);
       updateSetup(c => {
         c.exams = (c.exams || []).filter(x => x.id !== id);
-        // Immediately clear plan linked to deleted exam, legacy plans without examId, or when no exams remain
         if (c.plan && (!c.plan.examId || c.plan.examId === id || c.exams.length === 0)) {
           c.plan = null;
         }
@@ -1000,28 +1143,336 @@
     if (pc) {
       const [sid, cid] = pc.split(':');
       setChapterStatus(sid, cid, e.target.checked ? 'done' : 'in_progress', e.target);
+      return;
+    }
+    const pcu = e.target.dataset.planCustomDone;
+    if (pcu) {
+      const [eid, cid] = pcu.split(':');
+      toggleExamCustomTopic(eid, cid, e.target.checked);
+      return;
+    }
+    const ec = e.target.dataset.examChDone;
+    if (ec) {
+      const [sid, cid] = ec.split(':');
+      setChapterStatus(sid, cid, e.target.checked ? 'done' : 'in_progress', e.target);
+      return;
+    }
+    const ecu = e.target.dataset.examCustomDone;
+    if (ecu) {
+      const [eid, cid] = ecu.split(':');
+      toggleExamCustomTopic(eid, cid, e.target.checked);
     }
   });
 
-  document.getElementById('exam-form').onsubmit = e => {
-    e.preventDefault();
-    if (addExamLock) return;
-    const title = document.getElementById('ex-title').value.trim().slice(0, 80);
-    const dt = document.getElementById('ex-date').value;
-    const capPerDay = Math.max(0.5, Math.min(20, Number(document.getElementById('ex-cap').value) || 2));
-    if (!title || !dt || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
-    addExamLock = true;
-    const subjectIds = [...document.querySelectorAll('#ex-subjs input:checked')].map(i => i.value);
-    const id = uid();
-    updateSetup(c => {
-      if (!Array.isArray(c.exams)) c.exams = [];
-      c.exams.push({ id, title, date: dt, subjectIds, capPerDay });
+  // === Add / Edit Upcoming Exam Modal (Expandable Subject -> Chapter Picker + Custom Topics) ===
+  function openExamModal(editingExam = null) {
+    document.getElementById('exam-modal')?.remove();
+    const syl = getSyl();
+    const isEdit = !!editingExam;
+
+    // Draft selection state (preserves existing completed flags on edit!)
+    const pickedChapters = new Map(); // key "sid:cid" -> { subjectId, chapterId }
+    const customTopics = [];          // { id, subjectId, customTitle, done }
+    const expandedSubjs = new Set();
+
+    if (editingExam) {
+      if (Array.isArray(editingExam.selectedChapters) && editingExam.selectedChapters.length > 0) {
+        editingExam.selectedChapters.forEach(sc => {
+          if (!sc) return;
+          if (sc.isCustom && sc.customTitle) {
+            customTopics.push({
+              id: sc.id || uid(),
+              subjectId: sc.subjectId || '',
+              customTitle: String(sc.customTitle),
+              done: !!sc.done
+            });
+            if (sc.subjectId) expandedSubjs.add(sc.subjectId);
+          } else if (sc.subjectId && sc.chapterId) {
+            pickedChapters.set(`${sc.subjectId}:${sc.chapterId}`, { subjectId: sc.subjectId, chapterId: sc.chapterId });
+            expandedSubjs.add(sc.subjectId);
+          }
+        });
+      } else {
+        // Legacy exam fallback: pre-check all chapters of its subjectIds
+        const inc = (editingExam.subjectIds?.length)
+          ? syl.subjects.filter(s => editingExam.subjectIds.includes(s.id))
+          : [];
+        inc.forEach(s => {
+          expandedSubjs.add(s.id);
+          (s.chapters || []).forEach(ch => pickedChapters.set(`${s.id}:${ch.id}`, { subjectId: s.id, chapterId: ch.id }));
+        });
+      }
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'exam-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', isEdit ? 'Edit Upcoming Exam' : 'Add Upcoming Exam');
+    modal.innerHTML = `
+      <div class="exm-card">
+        <div class="exm-head">
+          <div class="exm-head-title">
+            <h3>${isEdit ? 'পরীক্ষা এডিট করো' : 'নতুন পরীক্ষা যোগ করো'}</h3>
+            <span class="exm-summary-pill" id="exm-summary">০টি বিষয় · ০টি অধ্যায়/টপিক নির্বাচিত</span>
+          </div>
+          <button type="button" class="x" id="exm-close" aria-label="Close">✕</button>
+        </div>
+
+        <form id="exm-form" class="exm-body">
+          <div class="prof-grid">
+            <div class="prof-field">
+              <label for="exm-title">পরীক্ষার নাম</label>
+              <input id="exm-title" maxlength="80" placeholder="যেমন: পদার্থবিজ্ঞান ক্লাস টেস্ট" value="${esc(editingExam?.title || '')}" required>
+            </div>
+            <div class="prof-field">
+              <label for="exm-date">পরীক্ষার তারিখ</label>
+              <input id="exm-date" type="date" value="${esc(editingExam?.date || '')}" required>
+            </div>
+            <div class="prof-field">
+              <label for="exm-cap">দৈনিক লক্ষ্য (অধ্যায়/দিন)</label>
+              <input id="exm-cap" type="number" min="0.5" max="20" step="0.5" value="${esc(editingExam?.capPerDay ?? 2)}" required>
+            </div>
+          </div>
+
+          <div class="exm-section-label">
+            <span>বিষয় ও অধ্যায় নির্বাচন করো (Expandable Subject → Chapter Picker)</span>
+            <small>সিলেবাসে নেই এমন টপিক প্রতিটি বিষয়ের ভেতরে বা নিচে আলাদা করে যোগ করতে পারবে।</small>
+          </div>
+
+          <div id="exm-picker" class="exm-picker"></div>
+
+          <div class="exm-custom-global">
+            <div class="exm-custom-row">
+              <input id="exm-global-custom" maxlength="120" placeholder="কাস্টম টপিক যোগ করুন... (যেমন: নদী-নৌকা ম্যাথ, সৃজনশীল প্র্যাকটিস)">
+              <button type="button" id="exm-global-add">Add</button>
+            </div>
+            <div id="exm-global-chips" class="exm-chips"></div>
+          </div>
+
+          <div class="exm-foot">
+            <button type="button" id="exm-cancel">বাতিল</button>
+            <button type="submit" class="go" id="exm-save">${isEdit ? 'Save Exam' : 'Add Exam'}</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    requestAnimationFrame(() => modal.classList.add('open'));
+
+    const closeModal = () => {
+      modal.classList.remove('open');
+      document.removeEventListener('keydown', onEsc);
+      setTimeout(() => modal.remove(), 220);
+    };
+    const onEsc = e => { if (e.key === 'Escape') closeModal(); };
+    document.addEventListener('keydown', onEsc);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    modal.querySelector('#exm-close').onclick = closeModal;
+    modal.querySelector('#exm-cancel').onclick = closeModal;
+
+    const updateSummary = () => {
+      const subSet = new Set();
+      pickedChapters.forEach(v => subSet.add(v.subjectId));
+      customTopics.forEach(t => subSet.add(t.subjectId || '__custom__'));
+      const totalItems = pickedChapters.size + customTopics.length;
+      const sumEl = modal.querySelector('#exm-summary');
+      if (sumEl) {
+        sumEl.textContent = `${toBnNum(subSet.size)}টি বিষয় · ${toBnNum(totalItems)}টি অধ্যায়/টপিক নির্বাচিত`;
+      }
+    };
+
+    const renderChips = (list, targetEl) => {
+      if (!targetEl) return;
+      targetEl.innerHTML = list.map(ct => `
+        <span class="exm-chip ${ct.done ? 'is-done' : ''}">
+          <span>${esc(ct.customTitle)}</span>
+          <button type="button" data-rm-custom="${esc(ct.id)}" aria-label="Remove topic">×</button>
+        </span>
+      `).join('');
+    };
+
+    const renderPicker = () => {
+      const pickerEl = modal.querySelector('#exm-picker');
+      if (!syl.subjects.length) {
+        pickerEl.innerHTML = '<small>সিলেবাস এখনো লোড করা হয়নি — নিচে কাস্টম টপিক যোগ করতে পারো, অথবা সিলেবাস লোড করে ফিরে আসো।</small>';
+      } else {
+        pickerEl.innerHTML = syl.subjects.map(sub => {
+          const chs = sub.chapters || [];
+          const pickedInSub = chs.filter(ch => pickedChapters.has(`${sub.id}:${ch.id}`)).length;
+          const customInSub = customTopics.filter(ct => ct.subjectId === sub.id);
+          const totalInSub = pickedInSub + customInSub.length;
+          const isOpen = expandedSubjs.has(sub.id);
+          const allSelected = chs.length > 0 && pickedInSub === chs.length;
+
+          return `
+            <div class="exm-subj ${isOpen ? 'open' : ''} ${totalInSub ? 'has-sel' : ''}">
+              <div class="exm-subj-head" data-exm-toggle="${esc(sub.id)}">
+                <input type="checkbox" class="exm-subj-chk" data-exm-subj-chk="${esc(sub.id)}" ${allSelected ? 'checked' : ''} aria-label="${esc(sub.name)} select all">
+                <span class="subj-dot" style="background:${safeColor(sub.color)}"></span>
+                <span class="exm-subj-name">${esc(sub.name)}</span>
+                <span class="exm-count ${totalInSub ? 'on' : ''}">${toBnNum(totalInSub)}/${toBnNum(chs.length)}</span>
+                <span class="subj-chev">›</span>
+              </div>
+              <div class="exm-subj-body">
+                <div class="exm-subj-actions">
+                  <button type="button" data-exm-all="${esc(sub.id)}">সবগুলো (Select All)</button>
+                  <button type="button" data-exm-clear="${esc(sub.id)}">বাতিল (Clear)</button>
+                </div>
+                <div class="exm-ch-grid">
+                  ${chs.length ? chs.map(ch => {
+                    const key = `${sub.id}:${ch.id}`;
+                    const on = pickedChapters.has(key);
+                    return `<label class="exm-ch-item ${on ? 'on' : ''}"><input type="checkbox" data-exm-ch="${esc(key)}" ${on ? 'checked' : ''}><span>${esc(ch.title)}</span>${ch.status === 'done' ? '<em class="exm-done-tag">সম্পন্ন</em>' : ''}</label>`;
+                  }).join('') : '<small>এই বিষয়ে কোনো অধ্যায় নেই।</small>'}
+                </div>
+                <div class="exm-custom-row" style="margin-top:8px">
+                  <input type="text" data-exm-sub-custom-inp="${esc(sub.id)}" maxlength="120" placeholder="টপিক যোগ করুন... (এই বিষয়ের অধীনে)">
+                  <button type="button" data-exm-sub-custom-add="${esc(sub.id)}">Add</button>
+                </div>
+                <div class="exm-chips">${customInSub.map(ct => `<span class="exm-chip ${ct.done ? 'is-done' : ''}"><span>${esc(ct.customTitle)}</span><button type="button" data-rm-custom="${esc(ct.id)}" aria-label="Remove topic">×</button></span>`).join('')}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      renderChips(customTopics.filter(ct => !ct.subjectId), modal.querySelector('#exm-global-chips'));
+      updateSummary();
+    };
+
+    const addCustomTopic = (subjectId, rawTitle) => {
+      const title = String(rawTitle || '').trim().slice(0, 120);
+      if (!title) return;
+      customTopics.push({ id: uid(), subjectId: subjectId || '', customTitle: title, done: false });
+      if (subjectId) expandedSubjs.add(subjectId);
+      renderPicker();
+    };
+
+    modal.addEventListener('click', e => {
+      const rmBtn = e.target.closest('[data-rm-custom]');
+      if (rmBtn) {
+        const idx = customTopics.findIndex(ct => ct.id === rmBtn.dataset.rmCustom);
+        if (idx >= 0) { customTopics.splice(idx, 1); renderPicker(); }
+        return;
+      }
+      const addAll = e.target.closest('[data-exm-all]');
+      if (addAll) {
+        const sid = addAll.dataset.exmAll;
+        const sub = syl.subjects.find(s => s.id === sid);
+        if (sub) (sub.chapters || []).forEach(ch => pickedChapters.set(`${sid}:${ch.id}`, { subjectId: sid, chapterId: ch.id }));
+        renderPicker();
+        return;
+      }
+      const clr = e.target.closest('[data-exm-clear]');
+      if (clr) {
+        const sid = clr.dataset.exmClear;
+        [...pickedChapters.keys()].forEach(k => { if (k.startsWith(sid + ':')) pickedChapters.delete(k); });
+        renderPicker();
+        return;
+      }
+      const subAddBtn = e.target.closest('[data-exm-sub-custom-add]');
+      if (subAddBtn) {
+        const sid = subAddBtn.dataset.exmSubCustomAdd;
+        const inp = modal.querySelector(`[data-exm-sub-custom-inp="${safeSel(sid)}"]`);
+        if (inp && inp.value.trim()) {
+          addCustomTopic(sid, inp.value);
+        }
+        return;
+      }
+      if (e.target.id === 'exm-global-add') {
+        const inp = modal.querySelector('#exm-global-custom');
+        if (inp && inp.value.trim()) {
+          addCustomTopic('', inp.value);
+          inp.value = '';
+        }
+        return;
+      }
+      const head = e.target.closest('[data-exm-toggle]');
+      if (head && !e.target.matches('[data-exm-subj-chk]')) {
+        const sid = head.dataset.exmToggle;
+        if (expandedSubjs.has(sid)) expandedSubjs.delete(sid); else expandedSubjs.add(sid);
+        renderPicker();
+      }
     });
-    e.target.reset();
-    document.getElementById('ex-cap').value = '2';
-    toast(`পরীক্ষা "${title}" যোগ করা হয়েছে।`);
-    setTimeout(() => { addExamLock = false; }, 350);
-  };
+
+    modal.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (e.target.id === 'exm-global-custom') {
+        e.preventDefault();
+        addCustomTopic('', e.target.value);
+        e.target.value = '';
+      } else if (e.target.dataset.exmSubCustomInp) {
+        e.preventDefault();
+        const sid = e.target.dataset.exmSubCustomInp;
+        addCustomTopic(sid, e.target.value);
+      }
+    });
+
+    modal.addEventListener('change', e => {
+      if (e.target.dataset.exmSubjChk) {
+        const sid = e.target.dataset.exmSubjChk;
+        const sub = syl.subjects.find(s => s.id === sid);
+        if (e.target.checked) {
+          expandedSubjs.add(sid);
+          if (sub) (sub.chapters || []).forEach(ch => pickedChapters.set(`${sid}:${ch.id}`, { subjectId: sid, chapterId: ch.id }));
+        } else {
+          [...pickedChapters.keys()].forEach(k => { if (k.startsWith(sid + ':')) pickedChapters.delete(k); });
+        }
+        renderPicker();
+        return;
+      }
+      if (e.target.dataset.exmCh) {
+        const key = e.target.dataset.exmCh;
+        const [sid, cid] = key.split(':');
+        if (e.target.checked) pickedChapters.set(key, { subjectId: sid, chapterId: cid });
+        else pickedChapters.delete(key);
+        renderPicker();
+      }
+    });
+
+    modal.querySelector('#exm-form').onsubmit = e => {
+      e.preventDefault();
+      if (addExamLock) return;
+      const title = modal.querySelector('#exm-title').value.trim().slice(0, 80);
+      const dt = modal.querySelector('#exm-date').value;
+      const capPerDay = Math.max(0.5, Math.min(20, Number(modal.querySelector('#exm-cap').value) || 2));
+      if (!title || !dt || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
+
+      const selectedChapters = [
+        ...[...pickedChapters.values()].map(v => ({ subjectId: v.subjectId, chapterId: v.chapterId, isCustom: false })),
+        ...customTopics.map(ct => ({ id: ct.id, subjectId: ct.subjectId, customTitle: ct.customTitle, isCustom: true, done: !!ct.done }))
+      ];
+      if (!selectedChapters.length) {
+        toast('অন্তত ১টি অধ্যায় অথবা কাস্টম টপিক নির্বাচন করো।', true);
+        return;
+      }
+
+      const subjectIds = [...new Set(selectedChapters.map(x => x.subjectId).filter(Boolean))];
+      addExamLock = true;
+      const examId = isEdit ? editingExam.id : uid();
+      updateSetup(c => {
+        if (!Array.isArray(c.exams)) c.exams = [];
+        const record = { id: examId, title, date: dt, capPerDay, subjectIds, selectedChapters };
+        if (isEdit) {
+          const i = c.exams.findIndex(x => x.id === examId);
+          if (i >= 0) c.exams[i] = record;
+          else c.exams.push(record);
+          if (c.plan && c.plan.examId === examId) c.plan.examTitle = title;
+        } else {
+          c.exams.push(record);
+        }
+      });
+      openExamCards.add(examId);
+      closeModal();
+      toast(isEdit ? `পরীক্ষা "${title}" আপডেট হয়েছে।` : `পরীক্ষা "${title}" যোগ করা হয়েছে (${toBnNum(selectedChapters.length)}টি অধ্যায়/টপিক)।`);
+      setTimeout(() => { addExamLock = false; }, 350);
+    };
+
+    renderPicker();
+    setTimeout(() => modal.querySelector('#exm-title')?.focus(), 80);
+  }
+
+  document.getElementById('open-exam-modal').onclick = () => openExamModal(null);
 
   document.getElementById('plan-gen').onclick = () => {
     if (planGenLock) return;
@@ -1039,8 +1490,8 @@
 
     const examBlock = em
       ? `<div class="dday-num">${em.dLeft >= 0 ? 'D-' + em.dLeft : 'Passed'}</div>
-         <div class="row" style="margin:4px 0;align-items:center"><b>${esc(nx.title)}</b><span class="pace-pill ${em.cls}">${em.health}</span></div>
-         <small>${esc(fmtShort(nx.date))} · ${em.needed} অধ্যায়/দিন (সক্ষমতা ${em.cap})</small>`
+         <div class="row" style="margin:4px 0;align-items:center"><b>${esc(nx.title)}</b><span class="pace-pill ${em.cls}">${esc(em.health)}</span></div>
+         <small>${esc(fmtShort(nx.date))} · ${em.done}/${em.total} সম্পন্ন (${em.pct}%) · ${em.needed}/দিন</small>`
       : `<small>কোনো আসন্ন পরীক্ষা যোগ করা হয়নি।</small>`;
 
     const nextHtml = recs.length
@@ -1170,28 +1621,41 @@
       </div>
     `).join('') : '<small>সব অধ্যায় সম্পন্ন!</small>';
 
-    const exSubjs = document.getElementById('ex-subjs');
-    exSubjs.innerHTML = syl.subjects.length
-      ? syl.subjects.map(s => `<label><input type="checkbox" value="${esc(s.id)}"> ${esc(s.name)}</label>`).join('')
-      : '<small>আগে বিষয় যোগ করো।</small>';
-
     const exams = getExams().sort((a, b) => a.date.localeCompare(b.date));
     document.getElementById('exam-list').innerHTML = exams.length ? exams.map(ex => {
       const m = examMetrics(ex);
+      const isOpen = openExamCards.has(ex.id);
+      const itemsHtml = isOpen ? `<div class="ex-items-drawer">${m.items.length ? m.items.map(it => {
+        const chkAttr = it.isCustom
+          ? `data-exam-custom-done="${esc(ex.id)}:${esc(it.customId)}"`
+          : `data-exam-ch-done="${esc(it.subjectId)}:${esc(it.chapterId)}"`;
+        return `<div class="plan-item ${it.done ? 'done' : ''}"><label><input type="checkbox" ${chkAttr} ${it.done ? 'checked' : ''}><span class="subj-dot" style="background:${safeColor(it.color)}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)}${it.isCustom ? ' · কাস্টম' : ''})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Study Now</button></div>`;
+      }).join('') : '<small>কোনো অধ্যায় বা টপিক নির্বাচিত নেই। Edit চাপো।</small>'}</div>` : '';
       return `
-        <div class="exam-card">
+        <div class="exam-card ${isOpen ? 'open' : ''}">
           <div class="exam-card-top">
             <b>${esc(ex.title)}</b>
-            <button type="button" class="x" data-del-exam="${esc(ex.id)}" title="Delete exam">✕</button>
+            <div class="ex-card-btns">
+              <button type="button" class="rc-mini-btn" data-gen-exam="${esc(ex.id)}" title="এই পরীক্ষার স্টাডি প্ল্যান তৈরি করো">Plan</button>
+              <button type="button" class="x" data-edit-exam="${esc(ex.id)}" title="Edit exam" aria-label="Edit exam">✎</button>
+              <button type="button" class="x" data-del-exam="${esc(ex.id)}" title="Delete exam" aria-label="Delete exam">✕</button>
+            </div>
           </div>
           <div class="row" style="margin:0;align-items:center;justify-content:space-between">
             <span class="dday-num" style="font-size:1.35rem">${m.dLeft >= 0 ? 'D-' + m.dLeft : 'Passed'}</span>
             <span class="pace-pill ${m.cls}">${esc(m.health)}</span>
           </div>
-          <small>${esc(fmtShort(ex.date))} · ${m.done}/${m.total} সম্পন্ন · ${m.needed}/দিন (সক্ষমতা ${m.cap}) · ${m.bufferDays} দিন রিভিশন বাফার</small>
+          <div class="ex-prog-row">
+            <span class="num"><b>${m.done}/${m.total}</b> সম্পন্ন (${m.pct}%)</span>
+            <small>${esc(fmtShort(ex.date))}</small>
+          </div>
+          <div class="syl-bar"><i style="width:${m.pct}%"></i></div>
+          <small>${m.needed}/দিন (সক্ষমতা ${m.cap}) · ${m.bufferDays} দিন রিভিশন বাফার</small>
+          <button type="button" class="ex-toggle-btn" data-toggle-exam="${esc(ex.id)}">${isOpen ? 'অধ্যায়/টপিক লুকাও ▴' : `নির্বাচিত অধ্যায় ও টপিক (${toBnNum(m.total)}) ▾`}</button>
+          ${itemsHtml}
         </div>
       `;
-    }).join('') : '<small>কোনো আসন্ন পরীক্ষা যোগ করা হয়নি।</small>';
+    }).join('') : '<small>কোনো আসন্ন পরীক্ষা যোগ করা হয়নি। <b>+ Add Exam</b> বাটনে ক্লিক করে বিষয়, অধ্যায় ও কাস্টম টপিক বেছে নাও।</small>';
 
     const sel = document.getElementById('plan-exam-sel');
     const prevSel = sel.value;
@@ -1215,6 +1679,12 @@
 
     const chStatusMap = new Map();
     syl.subjects.forEach(s => (s.chapters || []).forEach(ch => chStatusMap.set(ch.id, ch.status)));
+    const customDoneMap = new Map();
+    const linkedEx = exams.find(e => e.id === plan.examId);
+    if (linkedEx && Array.isArray(linkedEx.selectedChapters)) {
+      linkedEx.selectedChapters.forEach(sc => { if (sc?.isCustom && sc.id) customDoneMap.set(sc.id, !!sc.done); });
+    }
+    const isPlanItemDone = it => it.isCustom ? !!customDoneMap.get(it.customId) : chStatusMap.get(it.chId) === 'done';
     const t = todayStr();
     metaEl.textContent = `${plan.examTitle || 'Exam'} · তৈরি ${plan.generatedOn} · শেষ ${plan.bufferDays} দিন রিভিশন ও মক টেস্ট বাফার।`;
 
@@ -1226,14 +1696,17 @@
         html += `<div class="plan-week-head">সপ্তাহ ${wk} (Week ${wk})</div>`;
       }
       const isT = d.date === t;
-      const uncheckedPast = d.date < t && !d.isBuffer && d.items.some(it => chStatusMap.get(it.chId) !== 'done');
+      const uncheckedPast = d.date < t && !d.isBuffer && d.items.some(it => !isPlanItemDone(it));
       const cls = ['plan-day', isT ? 'is-today' : '', d.isBuffer ? 'is-buffer' : '', uncheckedPast ? 'is-missed' : ''].filter(Boolean).join(' ');
       const body = d.isBuffer
         ? '<small>রিভিশন ও মক টেস্ট বাফার — দুর্বল অধ্যায় ও বিগত বছরের প্রশ্ন অনুশীলন করো।</small>'
         : (d.items.length
           ? d.items.map(it => {
-              const done = chStatusMap.get(it.chId) === 'done';
-              return `<div class="plan-item ${done ? 'done' : ''}"><label><input type="checkbox" data-plan-done="${esc(it.subjId)}:${esc(it.chId)}" ${done ? 'checked' : ''}><span class="subj-dot" style="background:${safeColor(it.color)}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Timer</button></div>`;
+              const done = isPlanItemDone(it);
+              const chkAttr = it.isCustom
+                ? `data-plan-custom-done="${esc(plan.examId || '')}:${esc(it.customId || '')}"`
+                : `data-plan-done="${esc(it.subjId)}:${esc(it.chId)}"`;
+              return `<div class="plan-item ${done ? 'done' : ''}"><label><input type="checkbox" ${chkAttr} ${done ? 'checked' : ''}><span class="subj-dot" style="background:${safeColor(it.color)}"></span><span>${esc(it.title)} <small>(${esc(it.subjName)}${it.isCustom ? ' · কাস্টম' : ''})</small></span></label><button type="button" class="study-now-btn" data-study-now="1" data-sn-sub="${esc(it.subjName)}" data-sn-ch="${esc(it.title)}">Study Now</button></div>`;
             }).join('')
           : '<small>হালকা রিভিশন / ক্যাচ-আপ দিন।</small>');
       html += `<div class="${cls}"><div class="plan-day-head"><strong>${esc(fmtShort(d.date))}${isT ? ' · Today' : ''}</strong>${d.isBuffer ? '<span class="pace-pill pace-warn">রিভিশন</span>' : uncheckedPast ? '<span class="pace-pill pace-bad">মিসড</span>' : ''}</div>${body}</div>`;
@@ -1256,10 +1729,12 @@
       openSubjects.clear();
       bulkOpen.clear();
       recallHistOpen.clear();
+      openExamCards.clear();
       addSubjLock = false;
       addExamLock = false;
       planGenLock = false;
       document.getElementById('syl-confirm-modal')?.remove();
+      document.getElementById('exam-modal')?.remove();
       selectedGroup = 'science';
       renderDashWidget();
       if (page.style.display !== 'none') renderSyllabus();
