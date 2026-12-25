@@ -31,8 +31,9 @@
       container.prepend(pill);
     }
     const move = (instant) => {
-      const active = container.querySelector(activeSelector);
-      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
+      const candidates = [...container.querySelectorAll(activeSelector)].filter(el => el.offsetWidth > 0 && el.offsetHeight > 0);
+      const active = candidates.find(el => el.id === 'mobile-more-btn' && el.classList.contains('active')) || candidates[0];
+      if (!active) {
         pill.style.opacity = '0';
         return;
       }
@@ -57,7 +58,15 @@
     return { move, update };
   }
 
-  const tabsCtrl = attachSlidingPill(document.getElementById('tabs'), 'button', 'button.go', 'tab-indicator');
+  const tabsElNode = document.getElementById('tabs');
+  const tabsCtrl = attachSlidingPill(tabsElNode, 'button', 'button.go, button#mobile-more-btn.active', 'tab-indicator');
+  if (tabsElNode && tabsCtrl) {
+    new MutationObserver(() => tabsCtrl.update()).observe(tabsElNode, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['class']
+    });
+  }
   const lbfCtrl = attachSlidingPill(document.getElementById('lbf'), 'button', 'button.go', 'seg-indicator');
   const modesCtrl = attachSlidingPill(document.getElementById('modes'), 'button', 'button.go', 'seg-indicator');
   const sylGrpCtrl = attachSlidingPill(document.getElementById('syl-group-seg'), 'button', 'button.seg-on', 'seg-indicator');

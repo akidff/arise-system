@@ -205,9 +205,10 @@ html, body {
 :root[data-arise-theme="obsidian-crystal"] #silk-bg {
   opacity: 0.72;
 }
-/* Ensure legacy OLED class never hides Silk Ribbons for Obsidian Crystal */
+/* Ensure Obsidian Crystal keeps its whisper-subtle silver-frost Silk Ribbons visible (overrides legacy pro.css) */
 body.oled::before, body.oled::after { display: none !important; }
 body.oled { background-color: var(--bg-base) !important; }
+body.oled #silk-bg { display: block !important; opacity: 0.72 !important; }
 
 /* Subtle crisp scrollbars tinted to active theme */
 * {
@@ -453,6 +454,56 @@ button.go,
 }
 .exm-subj-chk, .exm-ch-item input[type="checkbox"], input[type=checkbox] {
   accent-color: var(--accent) !important;
+}
+
+/* Theme-Synced Live Rank Card, Numbers & Mobile Layout Polish */
+.live-arrow {
+  color: var(--accent) !important;
+}
+.big, #live-rank-card #live .big, .dday-num {
+  background: linear-gradient(135deg, #F5F8FF 20%, var(--accent) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+:root[data-arise-theme="obsidian-crystal"] .big,
+:root[data-arise-theme="obsidian-crystal"] #live-rank-card #live .big {
+  background: linear-gradient(135deg, #FFFFFF 15%, #94A3B8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+label:has(#imp) {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  flex-wrap: wrap !important;
+}
+#imp {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+@media (max-width: 767px) {
+  .tb-right {
+    width: 100%;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  #tb-start-focus {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    padding: 7px 14px !important;
+    font-size: 0.82rem !important;
+  }
+  label:has(#imp) {
+    display: flex !important;
+    width: 100% !important;
+  }
+  #imp::file-selector-button {
+    font-size: 0.82rem;
+    padding: 5px 10px;
+  }
 }
 
 /* Mobile floating bottom tab bar gets theme glass chrome */
