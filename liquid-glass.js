@@ -6,7 +6,7 @@
   if (finePointer && !reduced) {
     let raf = 0, lastTarget = null, lx = 0, ly = 0;
     document.addEventListener('pointermove', e => {
-      const el = e.target.closest('section, .today, .target, .podium div, button.go, #now, #auth > div, #cal-pop, #history-banner, #standing, #date-pill, .syllabus-card');
+      const el = e.target.closest('section, .today, .target, .podium div, button.go, #now, .cg-card, #exam-modal .exm-card, #recall-overlay .rc-card, #cmd-k .ck-card, #cal-pop, #history-banner, #standing, #date-pill, .syllabus-card');
       if (!el) return;
       lastTarget = el; lx = e.clientX; ly = e.clientY;
       if (raf) return;
@@ -62,9 +62,9 @@
   const modesCtrl = attachSlidingPill(document.getElementById('modes'), 'button', 'button.go', 'seg-indicator');
   const sylGrpCtrl = attachSlidingPill(document.getElementById('syl-group-seg'), 'button', 'button.seg-on', 'seg-indicator');
 
-  // Theme buttons don't set .go by default — track saved theme cleanly
+  // Theme buttons don't set .go by default — skip when upgraded to live .theme-grid preview cards
   const themesEl = document.getElementById('themes');
-  if (themesEl) {
+  if (themesEl && !themesEl.classList.contains('theme-grid') && !window.ARISE_THEME) {
     const syncThemeActive = () => {
       let cur = 'Hunter Blue';
       try { cur = (window.ARISE_STORAGE ? window.ARISE_STORAGE.get('theme') : localStorage.getItem('arise-theme')) || 'Hunter Blue'; } catch (e) {}

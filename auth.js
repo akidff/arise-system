@@ -25,7 +25,7 @@
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (!k) continue;
-        if (k === 'khata' || k.startsWith('arise-') || (uid ? k.startsWith(`arise_${uid}_`) : k.startsWith('arise_'))) {
+        if (k === 'khata' || (k.startsWith('arise-') && k !== 'arise-theme-global') || (uid ? k.startsWith(`arise_${uid}_`) : k.startsWith('arise_'))) {
           toDrop.push(k);
         }
       }
